@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { BookOpen, Check, GridFour, ListBullets, MapTrifold, Moon, Pause, Question, Sun } from '@phosphor-icons/react';
+import { BookOpen, Check, GridFour, HandGrabbing, ListBullets, MapTrifold, Moon, Pause, Question, Sun } from '@phosphor-icons/react';
 import type { Preferencias, Tamano } from '../../preferencias';
 import Notch from './Notch';
 
@@ -65,7 +65,23 @@ export default memo(function NotchAjustes({ preferencias, onCambiar, oscuro, onT
             <Llave titulo="Líneas para ubicarse" icono={<GridFour size={24} weight="bold" />} valor={preferencias.cuadricula} onCambiar={v => onCambiar('cuadricula', v)} />
             <Llave titulo="Mapa chiquito de dónde estás" icono={<MapTrifold size={24} weight="bold" />} valor={preferencias.minimapa} onCambiar={v => onCambiar('minimapa', v)} />
             <Llave titulo="Menos movimiento" icono={<Pause size={24} weight="bold" />} valor={preferencias.movimientoReducido} onCambiar={v => onCambiar('movimientoReducido', v)} />
+            <Llave titulo="Mover con dos dedos" icono={<HandGrabbing size={24} weight="bold" />} valor={preferencias.dosDedos === 'mover'} onCambiar={v => onCambiar('dosDedos', v ? 'mover' : 'acercar')} />
           </div>
+        </section>
+
+        {/* Cómo moverse, igual que en QGIS: los dos atajos que más sirven, en una fila. */}
+        <section className="col-span-2" aria-label="Cómo moverte por el mapa (como en QGIS)">
+          <dl className="atajos-navegacion grid grid-cols-2 gap-3">
+            {[
+              ['Espacio + mouse', 'mueve el mapa'],
+              ['Clic derecho', '¿Qué hay acá?'],
+            ].map(([tecla, que]) => (
+              <div key={tecla} className="flex items-center gap-2.5 rounded-[16px] bg-[var(--superficie-2)] px-4 py-3">
+                <dt className="shrink-0 text-[17px] font-bold">{tecla}</dt>
+                <dd className="min-w-0 truncate text-[17px] font-semibold text-[var(--tinta-2)]">{que}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <div className="col-span-2 grid grid-cols-3 gap-3">

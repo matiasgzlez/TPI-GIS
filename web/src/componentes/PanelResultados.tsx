@@ -12,6 +12,7 @@ import { IconoTematica } from './simple/iconos';
 import { RESORTE_SUAVE } from '../movimiento';
 import { tituloDeCapa } from '../config';
 import { ubicarEntidades } from '../cercanias';
+import CajaPedidos from './PedidoOgc';
 
 export type EstadoResultados =
   | { tipo: 'cargando'; origen: Consulta['origen'] }
@@ -23,7 +24,13 @@ interface Props {
   visor: Visor;
   estado: EstadoResultados;
   onCerrar: () => void;
+  // "Ver todo": abre el explorador con todas las entidades de la consulta (en esa capa, si se indica).
+  onExplorar?: (capa?: string) => void;
 }
+
+// ¿Hay más entidades que las que trajo la consulta? (el panel muestra hasta 50 por capa)
+const hayMas = (consulta: Consulta) => consulta.capas.some(c => c.filtro && c.total > c.entidades.length);
+const explorable = (c: Consulta['capas'][number]) => !!c.filtro && c.total > c.entidades.length;
 
 type Hablar = ReturnType<typeof useVoz>;
 
@@ -37,14 +44,14 @@ export default function PanelResultados(props: Props) {
   return simple && escritorio ? <ResultadosSimple {...props} /> : <PanelComun {...props} />;
 }
 
-function PanelComun({ visor, estado, onCerrar }: Props) {
+function PanelComun({ visor, estado, onCerrar, onExplorar }: Props) {
   const voz = useVoz();
   return (
     <section className="entra panel flex max-h-full min-h-0 flex-col overflow-hidden" style={{ '--desde': '8px' } as React.CSSProperties} aria-live="polite">
       <header className="flex items-start gap-3 border-b border-[var(--linea)] py-4 pl-5 pr-3">
         <div className="min-w-0 flex-1">
           <h2 className="line-clamp-2 text-[19px] font-semibold leading-tight tracking-[-0.02em]">{titulo(estado, voz)}</h2>
-          <p className="mt-0.5 truncate text-[14px] text-[var(--tinta-3)]">{subtitulo(estado, voz)}</p>
+          <p className="mt-0.5 text-[14px] leading-snug text-[var(--tinta-3)]">{subtitulo(estado, voz)}</p>
         </div>
         <button
           type="button"
@@ -69,7 +76,7 @@ function PanelComun({ visor, estado, onCerrar }: Props) {
           </div>
         )}
         {estado.tipo === 'medicion' && <Medida medicion={estado.medicion} />}
-        {estado.tipo === 'consulta' && <Lista visor={visor} consulta={estado.consulta} />}
+        {estado.tipo === 'consulta' && <Lista visor={visor} consulta={estado.consulta} onExplorar={onExplorar} />}
       </div>
     </section>
   );
@@ -130,44 +137,67 @@ function Medida({ medicion }: { medicion: Medicion }) {
   );
 }
 
-function Lista({ visor, consulta }: { visor: Visor; consulta: Consulta }) {
+function Lista({ visor, consulta, onExplorar }: { visor: Visor; consulta: Consulta; onExplorar?: (capa?: string) => void }) {
   const voz = useVoz();
   const simple = useInterfaz() === 'simple';
   const ubicaciones = useUbicaciones(consulta, simple);
 
   // En el modo simple, cada grupo se llama como en "¿Qué querés ver?" (Escuelas, no Educación).
   if (simple) consulta = { ...consulta, capas: consulta.capas.map(c => ({ ...c, titulo: capaSimple(c.capa)?.titulo ?? c.titulo })) };
+  const solo = consulta.soloCapa ? <p className="px-5 pt-3 text-[14px] font-semibold text-[var(--tinta-2)]">Solo la capa <strong>{tituloDeCapa(consulta.soloCapa)}</strong> (tpi:{consulta.soloCapa})</p> : null;
+  const pedidos = consulta.pedidos?.length ? <div className="px-5 pb-3 pt-4"><CajaPedidos pedidos={consulta.pedidos} /></div> : null;
   if (!consulta.capas.length) {
     return (
-      <p className="px-5 py-6 text-[15px] leading-relaxed text-[var(--tinta-2)]">
-        {consulta.origen === 'punto'
-          ? voz('vacioPunto')
-          : consulta.origen === 'lenguaje'
-            ? 'No hay resultados para esa pregunta. Probá con una distancia mayor u otro lugar.'
-            : voz('vacioRectangulo')}
-      </p>
+      <>
+        {solo}
+        <p className="px-5 py-6 text-[15px] leading-relaxed text-[var(--tinta-2)]">
+          {consulta.origen === 'punto'
+            ? voz('vacioPunto')
+            : consulta.origen === 'lenguaje'
+              ? 'No hay resultados para esa pregunta. Probá con una distancia mayor u otro lugar.'
+              : voz('vacioRectangulo')}
+        </p>
+        {pedidos}
+      </>
     );
   }
   const { destacada, capas } = repartir(consulta);
   return (
     <div className="pb-2">
+      {solo}
+      {/* Con muchos resultados, el explorador es lo primero: arriba, a la vista en 1366×768. */}
+      {onExplorar && hayMas(consulta) && (
+        <div className="border-b border-[var(--linea)] px-5 py-3.5">
+          <button type="button" onClick={() => onExplorar()} className="boton-explorar flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--tinta)] text-[16px] font-bold text-[var(--superficie)]">
+            <ArrowsOutSimple size={18} weight="bold" /> Ver las {consulta.capas.reduce((s, c) => s + c.total, 0).toLocaleString('es-AR')} en el explorador
+          </button>
+          <p className="mt-1.5 text-center text-[14px] text-[var(--tinta-3)]">Paginado por WFS: buscar, agrupar por tipo y descargar todo</p>
+        </div>
+      )}
       {destacada && <Ficha visor={visor} entidad={destacada} capa={consulta.capas[0].titulo} />}
       {consulta.origen !== 'punto' && <Resumen visor={visor} consulta={consulta} />}
       {capas.map(capa => (
         <section key={capa.capa}>
           <div className="sticky top-0 z-[1] flex items-baseline gap-2 border-b border-[var(--linea)] bg-[var(--superficie)] px-5 pb-2 pt-3.5">
             <h3 className="flex-1 text-[13px] font-semibold text-[var(--tinta-3)]">{capa.titulo}</h3>
-            <span className="text-[13px] font-medium text-[var(--tinta-3)]">
-              {capa.entidades.length < capa.total
-                ? `${capa.entidades.length} de ${capa.total.toLocaleString('es-AR')}`
-                : capa.total.toLocaleString('es-AR')}
-            </span>
+            {onExplorar && explorable(capa) ? (
+              <button type="button" onClick={() => onExplorar(capa.capa)} className="text-[13px] font-bold text-[var(--tinta)] underline-offset-2 hover:underline">
+                {capa.entidades.length} de {capa.total.toLocaleString('es-AR')} · ver todas
+              </button>
+            ) : (
+              <span className="text-[13px] font-medium text-[var(--tinta-3)]">
+                {capa.entidades.length < capa.total
+                  ? `${capa.entidades.length} de ${capa.total.toLocaleString('es-AR')}`
+                  : capa.total.toLocaleString('es-AR')}
+              </span>
+            )}
           </div>
           <ul className="divide-y divide-[var(--linea)]">
             {capa.entidades.map(entidad => <Fila key={entidad.id} visor={visor} entidad={entidad} donde={ubicaciones.get(entidad.id)} />)}
           </ul>
         </section>
       ))}
+      {pedidos}
     </div>
   );
 }
@@ -369,7 +399,7 @@ const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice
 const temaDe = (capa: string) => TEMATICAS.find(t => t.capas.some(c => c.nombre === capa));
 const numero = (texto: string) => { const n = Number(texto.replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : undefined; };
 
-function ResultadosSimple({ visor, estado, onCerrar }: Props) {
+function ResultadosSimple({ visor, estado, onCerrar, onExplorar }: Props) {
   const voz = useVoz();
   return (
     <section
@@ -394,9 +424,10 @@ function ResultadosSimple({ visor, estado, onCerrar }: Props) {
 
       <div className="flex min-h-0 flex-1 flex-col px-5 pb-5">
         {estado.tipo === 'cargando' && <Esqueleto />}
-        {estado.tipo === 'error' && <Aviso icono={<WarningCircle size={30} weight="fill" />} titulo={estado.mensaje} texto={voz('errorAyuda')} />}
+        {/* Sin nombres de servidores: si el que falla es GeoServer, se dice en palabras de todos los días. */}
+        {estado.tipo === 'error' && <Aviso icono={<WarningCircle size={30} weight="fill" />} titulo={/GeoServer|servidor/i.test(estado.mensaje) ? 'El mapa no está contestando' : estado.mensaje} texto={voz('errorAyuda')} />}
         {estado.tipo === 'medicion' && <MedidaSimple medicion={estado.medicion} />}
-        {estado.tipo === 'consulta' && <ListaSimple visor={visor} consulta={estado.consulta} />}
+        {estado.tipo === 'consulta' && <ListaSimple visor={visor} consulta={estado.consulta} onExplorar={onExplorar} />}
       </div>
     </section>
   );
@@ -452,23 +483,41 @@ function MedidaSimple({ medicion }: { medicion: Medicion }) {
   );
 }
 
-function ListaSimple({ visor, consulta }: { visor: Visor; consulta: Consulta }) {
+function ListaSimple({ visor, consulta, onExplorar }: { visor: Visor; consulta: Consulta; onExplorar?: (capa?: string) => void }) {
   const voz = useVoz();
   const ubicaciones = useUbicaciones(consulta, true);
   consulta = { ...consulta, capas: consulta.capas.map(c => ({ ...c, titulo: capaSimple(c.capa)?.titulo ?? c.titulo })) };
+  const solo = consulta.soloCapa
+    ? <p className="shrink-0 px-1 text-[17px] font-bold text-[var(--tinta-2)]">Solo mirando: <span className="text-[var(--tinta)]">{capaSimple(consulta.soloCapa)?.titulo ?? tituloDeCapa(consulta.soloCapa)}</span></p>
+    : null;
+  const pedidos = consulta.pedidos?.length ? <div className="pt-3"><CajaPedidos pedidos={consulta.pedidos} grande /></div> : null;
   if (!consulta.capas.length) {
     const texto = consulta.origen === 'punto' ? voz('vacioPunto') : consulta.origen === 'lenguaje' ? 'Probá con una distancia mayor u otro lugar.' : voz('vacioRectangulo');
-    return <Aviso icono={<MagnifyingGlass size={28} weight="bold" />} titulo="No encontramos nada" texto={texto} />;
+    return (
+      <div className="desplazable flex min-h-0 flex-col gap-3 overflow-y-auto">
+        {solo}
+        <Aviso icono={<MagnifyingGlass size={28} weight="bold" />} titulo="No encontramos nada" texto={texto} />
+        {pedidos}
+      </div>
+    );
   }
   const { destacada, capas } = repartir(consulta);
   const izquierda = destacada
     ? <FichaSimple visor={visor} entidad={destacada} capa={consulta.capas[0].capa} titulo={consulta.capas[0].titulo} />
     : <ResumenSimple visor={visor} consulta={consulta} />;
-  if (!capas.length) return izquierda;
+  const total = consulta.capas.reduce((s, c) => s + c.total, 0);
+  const verTodo = onExplorar && hayMas(consulta) && (
+    <button type="button" onClick={() => onExplorar()} className="boton-ajuste boton-explorar flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-full bg-white text-[19px] font-bold text-[#0b0c0e] focus-visible:outline-2 focus-visible:outline-offset-2">
+      <ArrowsOutSimple size={22} weight="bold" /> Ver las {total.toLocaleString('es-AR')}, ordenadas
+    </button>
+  );
+  if (!capas.length) return <div className="desplazable flex min-h-0 flex-col gap-3 overflow-y-auto">{solo}{izquierda}{verTodo}{pedidos}</div>;
   let orden = 0;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {solo}
       <div className="shrink-0">{izquierda}</div>
+      {verTodo}
       {/* Abajo, lo demás: crece con lo que haya hasta el alto del notch y después se desplaza. */}
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="lado-lista desplazable min-h-0 flex-1 overflow-y-auto pr-1">
@@ -482,9 +531,15 @@ function ListaSimple({ visor, consulta }: { visor: Visor; consulta: Consulta }) 
                     <IconoTematica id={tema?.id ?? ''} size={16} />
                   </span>
                   <h4 className="min-w-0 flex-1 truncate text-[17px] font-bold">{capa.titulo}</h4>
-                  <span className="flex h-7 shrink-0 items-center rounded-full bg-[var(--superficie-2)] px-2.5 text-[15.5px] font-bold tabular-nums">
-                    {capa.entidades.length < capa.total ? `${capa.entidades.length} de ${capa.total.toLocaleString('es-AR')}` : capa.total.toLocaleString('es-AR')}
-                  </span>
+                  {onExplorar && explorable(capa) ? (
+                    <button type="button" onClick={() => onExplorar(capa.capa)} title="Ver todas" className="flex h-8 shrink-0 items-center rounded-full bg-[var(--superficie-3)] px-3 text-[15.5px] font-bold tabular-nums hover:bg-white hover:text-[#0b0c0e]">
+                      {capa.entidades.length} de {capa.total.toLocaleString('es-AR')} · ver todas
+                    </button>
+                  ) : (
+                    <span className="flex h-7 shrink-0 items-center rounded-full bg-[var(--superficie-2)] px-2.5 text-[15.5px] font-bold tabular-nums">
+                      {capa.entidades.length < capa.total ? `${capa.entidades.length} de ${capa.total.toLocaleString('es-AR')}` : capa.total.toLocaleString('es-AR')}
+                    </span>
+                  )}
                 </div>
                 <ul className="flex flex-col gap-1.5">
                   {capa.entidades.map(entidad => <FilaSimple key={entidad.id} visor={visor} entidad={entidad} donde={ubicaciones.get(entidad.id)} orden={orden++} />)}
@@ -492,6 +547,7 @@ function ListaSimple({ visor, consulta }: { visor: Visor; consulta: Consulta }) 
               </section>
             );
           })}
+          {pedidos}
         </div>
       </div>
     </div>

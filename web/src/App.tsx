@@ -26,7 +26,9 @@ import Minimapa from './componentes/Minimapa';
 import PanelCapas from './componentes/PanelCapas';
 import type { EstadoResultados } from './componentes/PanelResultados';
 import type { Sugerencia } from './comandos';
-import { activarHerramienta, consultarCapaEnExtension, HERRAMIENTAS, type Modo } from './herramientas';
+import { activarHerramienta, consultarAqui, consultarCapaEnExtension, HERRAMIENTAS, type Consulta, type Modo } from './herramientas';
+import SelectorCapa from './componentes/SelectorCapa';
+import { activarNavegacionQgis } from './navegacion';
 import { activarCartel, type RutaBajoCursor } from './cartel';
 import { analizarRuta, mismaRuta, provinciaEn, RN11, trazaRuta, type AnalisisRuta, type Ruta } from './analisisRuta';
 import { aprender } from './aprendizaje';
@@ -56,6 +58,8 @@ const Imprimir = lazy(() => import('./exportar/Imprimir'));
 const TablaDatos = lazy(() => import('./componentes/pro/TablaDatos'));
 // Comparador deslizante (T6): la cortina y sus listas, recién al abrirlo.
 const Comparador = lazy(() => import('./componentes/Comparador'));
+// "Ver todo": el explorador de resultados (todas las entidades de una consulta, paginadas por WFS).
+const Explorador = lazy(() => import('./componentes/Explorador'));
 // Paneles del cajón del profesional (Análisis, Datos, Navegación y Base de datos): se cargan al abrirlos.
 const PanelSeleccion = lazy(() => import('./componentes/pro/paneles/Seleccion'));
 const PanelEstadisticas = lazy(() => import('./componentes/pro/paneles/Estadisticas'));
@@ -120,6 +124,8 @@ export default function App() {
   const [visor, setVisor] = useState<Visor | null>(null);
   const [modo, setModo] = useState<Modo>('navegar');
   const [resultados, setResultados] = useState<EstadoResultados | null>(null);
+  const [explorar, setExplorar] = useState<{ consulta: Consulta; capa?: string } | null>(null);
+  const cerrarExplorador = useCallback(() => setExplorar(null), []);
   // Lo último consultado (punto o rectángulo, como extensión): la isla del simple corre el mapa si lo tapa.
   const zonaConsultada = useRef<number[] | null>(null);
   const [obra, setObra] = useState<Point | null>(null);
@@ -279,6 +285,8 @@ export default function App() {
     // cierran, así no tapan el mapa donde se va a tocar.
     const enLadoAhora = interfazActual.current === 'simple' && !matchMedia('(max-width: 1023px)').matches;
     if (modo === 'navegar' || modo === 'alta' || enLadoAhora) setResultados(null);
+    // Una consulta que estaba en camino se descarta al cambiar de herramienta (herramientas.ts): no queda "buscando".
+    else setResultados(r => (r?.tipo === 'cargando' ? null : r));
     return activarHerramienta(visor, modo, {
       consultando: (origen, zona) => { zonaConsultada.current = zona ?? null; setResultados({ tipo: 'cargando', origen }); },
       consulta: consulta => {
@@ -292,6 +300,37 @@ export default function App() {
       nuevaObra: setObra,
     });
   }, [visor, modo]);
+
+  // Clic derecho sobre el mapa, con cualquier herramienta: "¿Qué hay acá?" (la consulta por punto en ese
+  // lugar, con las capas de "Qué consultar"). Mientras se dibuja una medición o una obra, no.
+  useEffect(() => {
+    if (!visor) return;
+    const viewport = visor.mapa.getViewport()!;
+    const alClicDerecho = (e: MouseEvent) => {
+      e.preventDefault();
+      if (modo === 'distancia' || modo === 'area' || modo === 'alta') return;
+      const coordenada = visor.mapa.getEventCoordinate(e);
+      zonaConsultada.current = [...coordenada, ...coordenada];
+      consultarAqui(visor, coordenada, {
+        consultando: origen => setResultados({ tipo: 'cargando', origen }),
+        consulta: consulta => {
+          setResultados({ tipo: 'consulta', consulta });
+          const primera = consulta.capas[0]?.entidades[0];
+          if (primera) visor.foco.addFeature(primera.feature);
+        },
+        error: mensaje => setResultados({ tipo: 'error', mensaje }),
+      });
+    };
+    viewport.addEventListener('contextmenu', alClicDerecho);
+    return () => viewport.removeEventListener('contextmenu', alClicDerecho);
+  }, [visor, modo]);
+
+  // Moverse como en QGIS: barra espaciadora o botón del medio para arrastrar con cualquier herramienta,
+  // flechas para desplazar, Re Pág / Av Pág para acercar y alejar; y, si se elige, dos dedos que mueven.
+  useEffect(() => {
+    if (!visor) return;
+    return activarNavegacionQgis(visor.mapa, { dosDedosMueven: preferencias.dosDedos === 'mover' });
+  }, [visor, preferencias.dosDedos]);
 
   // Atajos: 1–6 eligen herramienta y Esc vuelve a navegar. "/" y ⌘K los maneja el buscador.
   useEffect(() => {
@@ -562,7 +601,7 @@ export default function App() {
     </Suspense>
   ) : resultados ? (
     <Suspense fallback={null}>
-      <PanelResultados visor={visor} estado={resultados} onCerrar={cerrarResultados} />
+      <PanelResultados visor={visor} estado={resultados} onCerrar={cerrarResultados} onExplorar={capa => resultados.tipo === 'consulta' && setExplorar({ consulta: resultados.consulta, capa })} />
     </Suspense>
   ) : tablero ? (
     <Suspense fallback={null}>
@@ -765,7 +804,7 @@ export default function App() {
                 // "Herramientas": la pastilla del centro del borde de abajo, que se estira hacia arriba con los botones.
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center">
                   <div className="entra pointer-events-none" style={retraso(260)}>
-                    <Acciones enNotch modo={modo} onModo={setModo} sinPista={!!obra || exportar} imprimiendo={exportar} onImprimir={() => setExportar(e => !e)} comparando={comparar} onComparar={alternarComparar} />
+                    <Acciones enNotch modo={modo} onModo={setModo} sinPista={!!obra || exportar} imprimiendo={exportar} onImprimir={() => setExportar(e => !e)} comparando={comparar} onComparar={alternarComparar} selector={<SelectorCapa visor={visor} grande />} />
                   </div>
                 </div>
               )}
@@ -911,18 +950,18 @@ export default function App() {
               {/* Qué hacer con la herramienta elegida: debajo de los chips. */}
               <AnimatePresence>
                 {modo !== 'navegar' && !obra && (
-                  <motion.p
+                  <motion.div
                     key={modo}
-                    role="status"
-                    className="ayuda-pro panel pointer-events-none absolute top-[78px] z-10 px-4 py-2.5 text-[14.5px] font-medium"
+                    className="ayuda-pro panel pointer-events-none absolute top-[78px] z-10 flex items-center gap-3 px-4 py-2 text-[14.5px] font-medium"
                     style={{ left: 'calc(var(--izq) + 16px + var(--ancho-columna) + 16px)' }}
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={RESORTE_PANEL}
                   >
-                    <AyudaTecnica modo={modo} />
-                  </motion.p>
+                    <p role="status" className="py-0.5"><AyudaTecnica modo={modo} /></p>
+                    {(modo === 'punto' || modo === 'rectangulo') && <SelectorCapa visor={visor} />}
+                  </motion.div>
                 )}
               </AnimatePresence>
 
@@ -1055,6 +1094,11 @@ export default function App() {
               </Suspense>
             )}
           </AnimatePresence>
+          {explorar && visor && (
+            <Suspense fallback={null}>
+              <Explorador visor={visor} consulta={explorar.consulta} capaInicial={explorar.capa} onCerrar={cerrarExplorador} />
+            </Suspense>
+          )}
           <AnimatePresence>
             {exportar && visor && (
               <Suspense fallback={null}>

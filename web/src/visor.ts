@@ -839,13 +839,19 @@ export function refrescarMapa(visor: Visor) {
 // que ser la del dibujo para que la consulta devuelva lo que se ve.
 const fuenteConsulta = new TileWMS({ url: URL_WMS, params: {}, tileGrid: GRILLA_512 });
 // `derecha`: la consulta es del lado derecho de la cortina, donde no hay manchas de calor.
-export async function consultarPuntoWms(visor: Visor, coordenada: Coordinate, nombres: string[], maximo = 10, señal?: AbortSignal, derecha = false) {
+// La URL del WMS GetFeatureInfo (la que se ve en F12 → Red). El pedido real va por POST con el estilo.
+export function urlGetFeatureInfo(visor: Visor, coordenada: Coordinate, nombres: string[], maximo = 10) {
   const capas = nombres.join(',');
-  const url = fuenteConsulta.getFeatureInfoUrl(coordenada, visor.mapa.getView().getResolution()!, 'EPSG:3857', {
+  return fuenteConsulta.getFeatureInfoUrl(coordenada, visor.mapa.getView().getResolution()!, 'EPSG:3857', {
     LAYERS: capas, QUERY_LAYERS: capas, INFO_FORMAT: 'application/json', FEATURE_COUNT: maximo,
   })!;
-  const respuesta = await fetch(url, { method: 'POST', body: new URLSearchParams({ SLD_BODY: sldDeCapas(nombres, visor.sinRotulos, derecha ? new Set() : new Set(visor.calor.keys())) }), signal: señal });
+}
+
+export async function consultarPuntoWms(visor: Visor, coordenada: Coordinate, nombres: string[], maximo = 10, señal?: AbortSignal, derecha = false) {
+  const url = urlGetFeatureInfo(visor, coordenada, nombres, maximo);
+  const respuesta = await fetch(url, { method: 'POST', body: new URLSearchParams({ SLD_BODY: sldDeCapas(nombres, visor.sinRotulos, derecha ? new Set() : new Set(visor.calor.keys())) }), signal: señal ? AbortSignal.any([señal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000) });
   const texto = await respuesta.text();
+  if (respuesta.status === 502 || respuesta.status === 504) throw new Error('El servidor de mapas (GeoServer) no está respondiendo. Probá de nuevo en un momento.');
   if (!respuesta.ok || texto.startsWith('<')) throw new Error('GeoServer no pudo responder la consulta.');
   return JSON.parse(texto) as { features: { id: string; properties: Record<string, unknown> }[] };
 }

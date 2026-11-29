@@ -16,13 +16,15 @@ export interface Preferencias {
   guiaVista: boolean;
   // Quién firma los mapas exportados a PDF (se recuerda para la próxima).
   autores: string;
+  // Deslizar dos dedos en el trackpad: acercar (como QGIS y la rueda del mouse) o mover el mapa.
+  dosDedos: 'acercar' | 'mover';
 }
 
 // Factor de zoom de la interfaz (los paneles, no el mapa). Grande es el tamaño pensado para el proyector.
 export const ESCALAS: Record<Tamano, number> = { compacto: 0.8, normal: 0.88, grande: 1 };
 
 const CLAVE = 'visor-preferencias';
-const INICIALES: Preferencias = { tamano: 'normal', cuadricula: true, minimapa: true, movimientoReducido: false, interfaz: null, guiaVista: false, autores: 'Equipo del TPI · UTN FRRe' };
+const INICIALES: Preferencias = { tamano: 'normal', cuadricula: true, minimapa: true, movimientoReducido: false, interfaz: null, guiaVista: false, autores: 'Equipo del TPI · UTN FRRe', dosDedos: 'acercar' };
 
 function leer(): Preferencias {
   try {

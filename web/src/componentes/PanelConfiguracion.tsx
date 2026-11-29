@@ -164,6 +164,28 @@ export default function PanelConfiguracion({ preferencias, onCambiar, oscuro, on
                   onCambiar={v => onCambiar('movimientoReducido', v)}
                 />
               </Grupo>
+              <Grupo titulo="Moverse por el mapa (como en QGIS)">
+                <div className="py-3">
+                  <div className="mb-2.5 text-[15px] font-medium">Deslizar dos dedos en el trackpad</div>
+                  <Segmentado
+                    etiqueta="Deslizar dos dedos"
+                    valor={preferencias.dosDedos}
+                    onCambiar={v => onCambiar('dosDedos', v)}
+                    opciones={[{ valor: 'acercar', etiqueta: 'Acerca (QGIS)' }, { valor: 'mover', etiqueta: 'Mueve el mapa' }]}
+                  />
+                  <p className="mt-2 text-[13px] text-[var(--tinta-3)]">{preferencias.dosDedos === 'mover' ? 'Dos dedos mueven el mapa y el pellizco acerca, como en las apps de mapas de la Mac.' : 'Igual que QGIS y la rueda del mouse: dos dedos o la rueda acercan donde está el cursor.'}</p>
+                </div>
+                <dl className="atajos-navegacion grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 pb-3 text-[14px]">
+                  <dt className="font-semibold">Arrastrar</dt><dd className="text-[var(--tinta-2)]">mueve el mapa (con «{simple ? 'Mover' : 'Pan · Zoom'}»)</dd>
+                  <dt className="font-semibold">Espacio + mouse</dt><dd className="text-[var(--tinta-2)]">mueve el mapa con cualquier herramienta, como en QGIS</dd>
+                  <dt className="font-semibold">Botón del medio</dt><dd className="text-[var(--tinta-2)]">arrastrar con la rueda apretada también mueve</dd>
+                  <dt className="font-semibold">Rueda o pellizco</dt><dd className="text-[var(--tinta-2)]">acerca o aleja donde está el cursor</dd>
+                  <dt className="font-semibold">Shift + arrastrar</dt><dd className="text-[var(--tinta-2)]">acerca a un rectángulo (la lupa de QGIS)</dd>
+                  <dt className="font-semibold">Flechas</dt><dd className="text-[var(--tinta-2)]">mueven el mapa un cuarto de pantalla</dd>
+                  <dt className="font-semibold">Re Pág / Av Pág</dt><dd className="text-[var(--tinta-2)]">acercan y alejan</dd>
+                  <dt className="font-semibold">Clic derecho</dt><dd className="text-[var(--tinta-2)]">¿Qué hay acá? (consulta por punto)</dd>
+                </dl>
+              </Grupo>
               <Grupo titulo="Datos">
                 <p className="py-2 text-[14px] leading-relaxed text-[var(--tinta-2)]">
                   {simple

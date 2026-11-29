@@ -13,7 +13,7 @@ export function nombreDe(atributos: [string, string][] | Record<string, unknown>
 const ROTULOS: Record<string, string> = {
   canthab: 'Habitantes', distancia: 'Distancia', departamen: 'Departamento', provincia: 'Provincia', tipo: 'Tipo', precision: 'Precisión',
   escala: 'Escala', fuente: 'Fuente', nro_ruta: 'N.º de ruta', administra: 'Administración', situacin: 'Situación',
-  tipo_obra: 'Tipo de obra', prioridad: 'Prioridad', descripcion: 'Descripción', regimen: 'Régimen', navegable: 'Navegable',
+  tipo_obra: 'Tipo de obra', prioridad: 'Prioridad', descripcion: 'Descripción', regimen: 'Régimen', navegable: 'Navegable', navegabili: 'Navegabilidad', salinidad: 'Salinidad', cuenca: 'Cuenca', uso: 'Uso', responsabl: 'Responsable', actualizac: 'Actualización',
   revestimie: 'Revestimiento', carriles: 'Carriles', trfico: 'Tránsito', estado: 'Estado', prov: 'Código',
   situacion: 'Situación', trafico: 'Tránsito', categoria: 'Categoría', km_inicial: 'Km inicial', de_carga: 'De carga',
   fecha_relevamiento: 'Fecha de relevamiento', codloc: 'Código de localidad', coddepto: 'Código de departamento', nombre: 'Nombre',

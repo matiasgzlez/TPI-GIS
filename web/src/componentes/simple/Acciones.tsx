@@ -26,7 +26,9 @@ const PISTAS = Object.fromEntries(Object.entries(HERRAMIENTAS_SIMPLES).map(([m, 
 // `enNotch` (escritorio del simple): los botones van adentro de la pastilla "Herramientas" del borde de abajo,
 // que se estira hacia arriba con el cursor; cerrada muestra en su círculo blanco la herramienta elegida. La
 // burbuja con la pista queda flotando arriba de la pastilla.
-export default function Acciones({ modo, onModo, sinPista, imprimiendo, onImprimir, comparando, onComparar, enNotch }: { modo: Modo; onModo: (modo: Modo) => void; sinPista?: boolean; imprimiendo?: boolean; onImprimir?: () => void; comparando?: boolean; onComparar?: () => void; enNotch?: boolean }) {
+export default function Acciones({ modo, onModo, sinPista, imprimiendo, onImprimir, comparando, onComparar, enNotch, selector }: { modo: Modo; onModo: (modo: Modo) => void; sinPista?: boolean; imprimiendo?: boolean; onImprimir?: () => void; comparando?: boolean; onComparar?: () => void; enNotch?: boolean; selector?: React.ReactNode }) {
+  // Al consultar, la burbuja también se queda: tiene "Mirar en" (todas las capas o una sola).
+  const consultando = !!selector && (modo === 'punto' || modo === 'rectangulo');
   const midiendo = modo === 'distancia' || modo === 'area';
   const elegida = ACCIONES.find(a => a.modo === modo || (a.modo === 'distancia' && modo === 'area'));
   const IconoElegido = modo !== 'navegar' && elegida ? elegida.Icono : null;
@@ -36,10 +38,10 @@ export default function Acciones({ modo, onModo, sinPista, imprimiendo, onImprim
   const [encima, setEncima] = useState(false);
   useEffect(() => { setPistaVisible(true); }, [modo]);
   useEffect(() => {
-    if (!enNotch || midiendo || encima || !pistaVisible || modo === 'navegar') return;
+    if (!enNotch || midiendo || consultando || encima || !pistaVisible || modo === 'navegar') return;
     const reloj = setTimeout(() => setPistaVisible(false), 5000);
     return () => clearTimeout(reloj);
-  }, [enNotch, midiendo, encima, pistaVisible, modo]);
+  }, [enNotch, midiendo, consultando, encima, pistaVisible, modo]);
   // Con "Herramientas" abierta, la burbuja sube por encima del panel (no se le superpone): el alto del panel
   // abierto (la caja del notch ya mide eso) se pasa como --alto-herramientas (ver .acciones-pista en estilos.css).
   const raiz = useRef<HTMLDivElement>(null);
@@ -56,7 +58,7 @@ export default function Acciones({ modo, onModo, sinPista, imprimiendo, onImprim
       {/* En la pastilla, la burbuja ya va absoluta: sin popLayout, que al salir la volvía a medir sin contar el zoom
           de la interfaz (88 % en la notebook), la achicaba y el texto saltaba de renglón mientras se iba. */}
       <AnimatePresence mode={enNotch ? 'sync' : 'popLayout'}>
-        {modo !== 'navegar' && !sinPista && (!enNotch || pistaVisible || midiendo) && (
+        {modo !== 'navegar' && !sinPista && (!enNotch || pistaVisible || midiendo || consultando) && (
           <motion.div
             key="pista"
             role="status"
@@ -82,6 +84,7 @@ export default function Acciones({ modo, onModo, sinPista, imprimiendo, onImprim
                 <X size={enNotch ? 18 : 16} weight="bold" /> Listo
               </button>
             </div>
+            {consultando && <div className="flex">{selector}</div>}
             {midiendo && (
               <Segmentado
                 etiqueta="Qué medir"

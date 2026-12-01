@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cómo funciona el TPI por dentro</title>
+<style>
+  @page { size: A4; margin: 15mm 15mm 16mm 15mm; }
+  :root { --tinta: #16181d; --gris: #5b616e; --suave: #f3f1ec; --linea: #dedad2; --naranja: #d9480f; --azul: #2563a8; --violeta: #6d28d9; --verde: #15803d; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--tinta); font-size: 10.6pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 30pt; letter-spacing: -0.02em; margin: 0 0 6mm; line-height: 1.05; }
+  h2 { font-size: 19pt; letter-spacing: -0.015em; margin: 0 0 3mm; padding-top: 1mm; border-bottom: 2.5px solid var(--naranja); padding-bottom: 2mm; }
+  h3 { font-size: 13pt; margin: 6mm 0 2mm; }
+  h4 { font-size: 11pt; margin: 4mm 0 1.5mm; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  .salto { break-before: page; }
+  .no-cortar { break-inside: avoid; }
+  figure { margin: 3mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--linea); border-radius: 6px; display: block; }
+  figure.media img { width: 72%; margin: 0 auto; }
+  figure.chica img { width: 55%; margin: 0 auto; }
+  figcaption { font-size: 9pt; color: var(--gris); margin-top: 1.5mm; }
+  figcaption b { color: var(--tinta); }
+  code, pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.6pt; }
+  code { background: var(--suave); padding: 0.3mm 1.2mm; border-radius: 3px; }
+  pre { background: #1d2029; color: #e9e6df; padding: 3mm 4mm; border-radius: 6px; white-space: pre-wrap; word-break: break-word; margin: 2mm 0 3.5mm; break-inside: avoid; line-height: 1.42; }
+  pre .c { color: #9aa1ad; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9.4pt; }
+  tr { break-inside: avoid; } thead, tr:first-child { break-after: avoid; }
+  th, td { border-bottom: 1px solid var(--linea); padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--suave); font-weight: 700; }
+  .caja { border-radius: 8px; padding: 3.5mm 4.5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .profe { background: #fff4e6; border-left: 5px solid var(--naranja); }
+  .profe::before { content: "Si el profe pregunta"; display: block; font-weight: 800; color: var(--naranja); margin-bottom: 1mm; font-size: 9.5pt; letter-spacing: .02em; text-transform: uppercase; }
+  .idea { background: #eef5fd; border-left: 5px solid var(--azul); }
+  .idea::before { content: "La idea en simple"; display: block; font-weight: 800; color: var(--azul); margin-bottom: 1mm; font-size: 9.5pt; letter-spacing: .02em; text-transform: uppercase; }
+  .probar { background: #eefaf1; border-left: 5px solid var(--verde); }
+  .probar::before { content: "Probalo vos"; display: block; font-weight: 800; color: var(--verde); margin-bottom: 1mm; font-size: 9.5pt; letter-spacing: .02em; text-transform: uppercase; }
+  .resultado { background: var(--tinta); color: white; border-radius: 10px; padding: 4mm 5mm; display: flex; gap: 6mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .resultado div { flex: 1; }
+  .resultado b { display: block; font-size: 20pt; letter-spacing: -0.02em; line-height: 1.1; }
+  .resultado span { font-size: 9pt; color: #c9c5bd; }
+  .portada { height: 262mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .portada .sup { font-weight: 700; color: var(--naranja); letter-spacing: .04em; text-transform: uppercase; font-size: 10pt; }
+  .portada .lead { font-size: 14pt; color: var(--gris); max-width: 150mm; }
+  .indice { columns: 2; column-gap: 10mm; font-size: 10.5pt; }
+  .indice li { break-inside: avoid; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .dos figure { margin: 0; }
+  .pasos { counter-reset: paso; list-style: none; padding-left: 0; }
+  .pasos > li { counter-increment: paso; position: relative; padding-left: 10mm; margin-bottom: 2.4mm; }
+  .pasos > li::before { content: counter(paso); position: absolute; left: 0; top: 0; width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--naranja); color: white; font-weight: 800; font-size: 9pt; display: grid; place-items: center; }
+  .etiqueta { display: inline-block; font-weight: 800; font-size: 8.5pt; border-radius: 99px; padding: 0.2mm 2.2mm; color: white; }
+  .wms { background: var(--azul); } .wfs { background: var(--violeta); } .wfst { background: var(--naranja); }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .pie { font-size: 8.5pt; color: var(--gris); }
+  .qa { border: 1px solid var(--linea); border-radius: 8px; padding: 3mm 4mm 1.5mm; margin: 0 0 3.5mm; break-inside: avoid; }
+  .qa h4 { margin: 0 0 1.5mm; font-size: 11.5pt; color: var(--naranja); }
+  .qa .voz { background: var(--suave); border-radius: 6px; padding: 2mm 3mm; }
+  .qa .donde { font-size: 9pt; color: var(--gris); }
+</style>
+</head>
+<body>
+
+<!-- ======================= PORTADA ======================= -->
+<section class="portada">
+  <div>
+    <div class="sup">TPI · Sistemas de Información Geográfica · UTN FRRe 2026</div>
+    <h1 style="margin-top:14mm">Cómo funciona el TPI por dentro</h1>
+    <p class="lead">Una guía para entender y explicar todo lo que hicimos: la base de datos espacial, GeoServer, el visor web, cómo se lo ve funcionar con F12, cómo lo usa QGIS, y el análisis de la Ruta Nacional 11 en Chaco paso a paso.</p>
+  </div>
+  <svg viewBox="0 0 600 230" aria-hidden="true">
+    <defs><marker id="fp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+    <rect x="4" y="80" width="100" height="70" rx="12" fill="#f3f1ec" stroke="#16181d" stroke-width="1.5"/><text x="54" y="111" text-anchor="middle" font-size="13" font-weight="700">47 shapefiles</text><text x="54" y="129" text-anchor="middle" font-size="11" fill="#5b616e">IGN 250</text>
+    <rect x="148" y="80" width="110" height="70" rx="12" fill="#e7f0fb" stroke="#2563a8" stroke-width="1.5"/><text x="203" y="111" text-anchor="middle" font-size="14" font-weight="800">PostGIS</text><text x="203" y="129" text-anchor="middle" font-size="11" fill="#5b616e">la base</text>
+    <rect x="302" y="80" width="120" height="70" rx="12" fill="#f1eafd" stroke="#6d28d9" stroke-width="1.5"/><text x="362" y="111" text-anchor="middle" font-size="14" font-weight="800">GeoServer</text><text x="362" y="129" text-anchor="middle" font-size="11" fill="#5b616e">WMS · WFS · WFS-T</text>
+    <rect x="466" y="30" width="130" height="62" rx="12" fill="#fff0e6" stroke="#d9480f" stroke-width="1.5"/><text x="531" y="58" text-anchor="middle" font-size="14" font-weight="800">Visor web</text><text x="531" y="76" text-anchor="middle" font-size="11" fill="#5b616e">React + OpenLayers</text>
+    <rect x="466" y="140" width="130" height="62" rx="12" fill="#eefaf1" stroke="#15803d" stroke-width="1.5"/><text x="531" y="168" text-anchor="middle" font-size="14" font-weight="800">QGIS</text><text x="531" y="186" text-anchor="middle" font-size="11" fill="#5b616e">análisis y mapa</text>
+    <line x1="104" y1="115" x2="146" y2="115" stroke="#16181d" stroke-width="1.6" marker-end="url(#fp)"/>
+    <line x1="258" y1="115" x2="300" y2="115" stroke="#16181d" stroke-width="1.6" marker-end="url(#fp)"/>
+    <line x1="422" y1="105" x2="464" y2="70" stroke="#16181d" stroke-width="1.6" marker-end="url(#fp)"/>
+    <line x1="422" y1="125" x2="464" y2="160" stroke="#16181d" stroke-width="1.6" marker-end="url(#fp)"/>
+    <path d="M203 150 Q 300 225 464 185" fill="none" stroke="#16181d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#fp)"/>
+  </svg>
+  <div>
+    <h3>Qué hay en esta guía</h3>
+    <ol class="indice">
+      <li>El mapa de todo: cómo se conectan las piezas</li>
+      <li>Palabras que tenés que saber (WMS, WFS, SLD, EPSG…)</li>
+      <li>A.1 · La base de datos espacial (PostGIS)</li>
+      <li>A.2 · El servidor de mapas (GeoServer)</li>
+      <li>A.3 · El visor web, función por función</li>
+      <li>Lo nuevo: consultar una sola capa, ver miles de resultados, moverse como en QGIS</li>
+      <li>Mirar el visor por dentro con F12</li>
+      <li>QGIS: cómo carga nuestras capas</li>
+      <li>B · Análisis de la RN11 en Chaco, paso a paso</li>
+      <li>Qué probamos para que no se rompa</li>
+      <li>Preguntas probables del profe</li>
+      <li>"¿Cómo hicieron…?": leyenda, estilos, escala, capas, consultas, WFS-T, buscador…</li>
+    </ol>
+    <p class="pie">Todas las capturas son del TPI funcionando en una Mac (PostGIS, GeoServer y el visor en Docker; QGIS por PyQGIS). Los números son los reales de la base.</p>
+  </div>
+</section>
+
+<!-- ======================= 1. ARQUITECTURA ======================= -->
+<section class="salto">
+  <h2>1. El mapa de todo</h2>
+  <div class="caja idea">Los datos viven en <b>una sola base</b> (PostGIS). Nadie más los toca directamente salvo QGIS: todo lo demás le pide a <b>GeoServer</b>, que es el "mozo" que atiende pedidos con un idioma estándar (OGC). El visor web es solo una página que le hace pedidos a GeoServer y dibuja lo que le devuelve.</div>
+
+  <svg viewBox="0 0 760 360" aria-label="Arquitectura del TPI">
+    <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+    <rect x="10" y="20" width="740" height="250" rx="16" fill="none" stroke="#9aa1ad" stroke-dasharray="6 5"/>
+    <text x="24" y="42" font-size="12" font-weight="700" fill="#5b616e">Docker Compose (igual en Mac y Windows) · docker compose up -d</text>
+    <rect x="30" y="70" width="150" height="120" rx="12" fill="#f3f1ec" stroke="#16181d"/>
+    <text x="105" y="96" text-anchor="middle" font-size="13" font-weight="800">gdal (ogr2ogr)</text>
+    <text x="105" y="118" text-anchor="middle" font-size="10.5">lee los 47 .shp</text><text x="105" y="134" text-anchor="middle" font-size="10.5">los carga a PostGIS</text><text x="105" y="150" text-anchor="middle" font-size="10.5">scripts/cargar.sh</text><text x="105" y="172" text-anchor="middle" font-size="10" fill="#5b616e">se usa una vez</text>
+    <rect x="215" y="70" width="160" height="120" rx="12" fill="#e7f0fb" stroke="#2563a8" stroke-width="1.6"/>
+    <text x="295" y="96" text-anchor="middle" font-size="13" font-weight="800">db · PostGIS</text>
+    <text x="295" y="116" text-anchor="middle" font-size="10.5">esquema ign: 47 capas</text><text x="295" y="132" text-anchor="middle" font-size="10.5">esquema edicion: obras_rn11</text><text x="295" y="148" text-anchor="middle" font-size="10.5">esquema analisis: parte B</text><text x="295" y="172" text-anchor="middle" font-size="10" fill="#5b616e">127.0.0.1:5432 · base tpi</text>
+    <rect x="410" y="70" width="160" height="120" rx="12" fill="#f1eafd" stroke="#6d28d9" stroke-width="1.6"/>
+    <text x="490" y="96" text-anchor="middle" font-size="13" font-weight="800">geoserver</text>
+    <text x="490" y="116" text-anchor="middle" font-size="10.5">workspace tpi · 48 capas</text><text x="490" y="132" text-anchor="middle" font-size="10.5">WMS · WFS · WFS-T</text><text x="490" y="148" text-anchor="middle" font-size="10.5">estilos SLD · usuario editor</text><text x="490" y="172" text-anchor="middle" font-size="10" fill="#5b616e">127.0.0.1:8080/geoserver</text>
+    <rect x="605" y="70" width="130" height="120" rx="12" fill="#fff0e6" stroke="#d9480f" stroke-width="1.6"/>
+    <text x="670" y="96" text-anchor="middle" font-size="13" font-weight="800">web · nginx</text>
+    <text x="670" y="116" text-anchor="middle" font-size="10.5">sirve el visor</text><text x="670" y="132" text-anchor="middle" font-size="10.5">proxy /geoserver</text><text x="670" y="148" text-anchor="middle" font-size="10.5">/wfst + credenciales</text><text x="670" y="172" text-anchor="middle" font-size="10" fill="#5b616e">127.0.0.1:8081</text>
+    <line x1="180" y1="130" x2="213" y2="130" stroke="#16181d" stroke-width="1.6" marker-end="url(#f)"/>
+    <line x1="410" y1="130" x2="377" y2="130" stroke="#16181d" stroke-width="1.6" marker-end="url(#f)"/><text x="393" y="122" text-anchor="middle" font-size="9">SQL</text>
+    <line x1="605" y1="130" x2="572" y2="130" stroke="#16181d" stroke-width="1.6" marker-end="url(#f)"/>
+    <rect x="215" y="210" width="355" height="44" rx="10" fill="white" stroke="#9aa1ad"/>
+    <text x="392" y="236" text-anchor="middle" font-size="10.5">GeoServer traduce cada pedido OGC a una consulta SQL sobre PostGIS</text>
+    <rect x="560" y="295" width="190" height="56" rx="12" fill="#fff0e6" stroke="#d9480f"/><text x="655" y="319" text-anchor="middle" font-size="12.5" font-weight="800">Navegador (Chrome)</text><text x="655" y="337" text-anchor="middle" font-size="10">visor React + OpenLayers</text>
+    <line x1="655" y1="293" x2="667" y2="193" stroke="#16181d" stroke-width="1.6" marker-end="url(#f)"/>
+    <rect x="215" y="295" width="190" height="56" rx="12" fill="#eefaf1" stroke="#15803d"/><text x="310" y="319" text-anchor="middle" font-size="12.5" font-weight="800">QGIS (escritorio)</text><text x="310" y="337" text-anchor="middle" font-size="10">directo a PostGIS o por WMS/WFS</text>
+    <line x1="290" y1="293" x2="290" y2="193" stroke="#15803d" stroke-width="1.6" marker-end="url(#f)"/>
+    <line x1="350" y1="293" x2="470" y2="193" stroke="#15803d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#f)"/>
+  </svg>
+  <p class="pie">Los cuatro servicios están en <code>compose.yaml</code>. <code>gdal</code> y <code>publicar</code> son herramientas de un solo uso (cargan los datos y configuran GeoServer con un comando).</p>
+
+  <h3>Por qué lo armamos así (criterios)</h3>
+  <table>
+    <tr><th style="width:30%">Decisión</th><th>Por qué</th></tr>
+    <tr><td>Todo en Docker</td><td>Los tres integrantes (Mac y Windows) levantan lo mismo con <code>docker compose up -d</code>. Nadie instala PostgreSQL ni GeoServer a mano.</td></tr>
+    <tr><td>PostGIS como base</td><td>Es la base espacial estándar y la vista en clase: guarda geometrías, tiene índices espaciales y funciones como <code>ST_Intersection</code>, <code>ST_DWithin</code>, <code>ST_Length</code>.</td></tr>
+    <tr><td>GeoServer como servidor</td><td>Implementa los estándares OGC que pide la consigna (WMS y WFS) y además WFS-T para editar, y GetLegendGraphic para la leyenda.</td></tr>
+    <tr><td>Carga con <code>ogr2ogr</code> (script)</td><td>Reproducible: si se borra la base, un comando la vuelve a cargar igual. A mano desde QGIS no se podría repetir exacto.</td></tr>
+    <tr><td>GeoServer configurado por script (<code>publicar.py</code>)</td><td>Workspace, conexión, 48 capas, estilos y permisos se crean por la API REST. No hay que hacer 48 clics por capa.</td></tr>
+    <tr><td>nginx adelante del visor</td><td>Visor y GeoServer quedan en la misma dirección (sin problemas de CORS) y la contraseña del editor la agrega nginx, así no queda en el navegador.</td></tr>
+    <tr><td>OpenLayers para el mapa</td><td>Trae de fábrica WMS, WFS, GetFeatureInfo, dibujo, medición y escritura WFS-T. Leaflet necesitaba plugins viejos para eso.</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 2. GLOSARIO ======================= -->
+<section class="salto">
+  <h2>2. Palabras que tenés que saber</h2>
+  <table>
+    <tr><th style="width:22%">Palabra</th><th>Qué es, en simple</th><th style="width:28%">Dónde aparece en el TPI</th></tr>
+    <tr><td><b>OGC</b></td><td>Open Geospatial Consortium: el grupo que define "idiomas" estándar para pedir mapas y datos. Si un programa habla OGC, se entiende con cualquier otro.</td><td>GeoServer habla OGC; el visor y QGIS también.</td></tr>
+    <tr><td><span class="etiqueta wms">WMS</span> Web Map Service</td><td>Pedís un <b>dibujo</b>: "dame una imagen PNG de estas capas en este rectángulo". Te llega una foto ya pintada. No podés saber qué hay adentro… salvo con GetFeatureInfo.</td><td>El fondo del visor (teselas) y la consulta por punto.</td></tr>
+    <tr><td>GetMap</td><td>La operación WMS que devuelve la imagen.</td><td>Cada cuadrado (tesela) del mapa.</td></tr>
+    <tr><td>GetFeatureInfo</td><td>Operación WMS: "¿qué hay en este píxel de la imagen?". Devuelve los datos de lo que está dibujado ahí.</td><td>Herramienta Identificar / "¿Qué hay acá?" y clic derecho.</td></tr>
+    <tr><td>GetLegendGraphic</td><td>Operación WMS que devuelve la imagen de la leyenda de una capa (sus clases).</td><td>Panel Leyenda.</td></tr>
+    <tr><td><span class="etiqueta wfs">WFS</span> Web Feature Service</td><td>Pedís los <b>datos de verdad</b>: las entidades con su geometría y atributos (en JSON o GML). Con un filtro (por ejemplo, "las que caen en este rectángulo").</td><td>Consulta por rectángulo, tabla, explorador, tablero RN11.</td></tr>
+    <tr><td>GetFeature</td><td>La operación WFS que devuelve entidades.</td><td>Todos los pedidos <code>ows?...request=GetFeature</code>.</td></tr>
+    <tr><td><span class="etiqueta wfst">WFS-T</span> transaccional</td><td>WFS que además <b>escribe</b>: Insert (agregar), Update (cambiar), Delete (borrar).</td><td>Nueva obra en <code>obras_rn11</code>.</td></tr>
+    <tr><td>GetCapabilities</td><td>"¿Qué sabés hacer?": GeoServer responde con la lista de capas, sistemas de coordenadas y operaciones.</td><td>Lo que lee QGIS al conectarse.</td></tr>
+    <tr><td>SLD</td><td>Styled Layer Descriptor: un XML que dice cómo pintar una capa (colores, grosores, a qué escala se ve cada cosa).</td><td><code>geoserver/estilos/*.sld</code> y <code>web/src/estilos.ts</code>.</td></tr>
+    <tr><td>BBOX</td><td>Bounding box: un rectángulo (x mín, y mín, x máx, y máx).</td><td>Filtro de la consulta por rectángulo.</td></tr>
+    <tr><td>EPSG:4326</td><td>Coordenadas en grados (latitud/longitud, WGS 84). Así están guardadas las capas.</td><td>PostGIS (SRID 4326).</td></tr>
+    <tr><td>EPSG:3857</td><td>Web Mercator: la proyección de los mapas web. En metros, pero deformados lejos del ecuador.</td><td>El visor (OpenLayers).</td></tr>
+    <tr><td>EPSG:5347</td><td>POSGAR 2007 / Argentina faja 5: proyección oficial argentina que cubre Chaco. Metros "reales" para la zona.</td><td>Contraste de la longitud (B.1) y proyecto QGIS.</td></tr>
+    <tr><td>Geography vs geometry</td><td>En PostGIS, <code>geometry</code> calcula en las unidades del sistema (grados); <code>::geography</code> calcula sobre el elipsoide de la Tierra, en metros reales.</td><td>Toda la parte B usa <code>::geography</code>.</td></tr>
+    <tr><td>Tesela</td><td>Cada cuadradito de 512 px en que se divide el mapa para pedirlo de a partes.</td><td>Lo que se ve en F12 → Red cuando movés el mapa.</td></tr>
+    <tr><td>Proxy</td><td>Un intermediario: el navegador le pide a nginx, y nginx le pide a GeoServer.</td><td><code>web/nginx.conf</code>.</td></tr>
+  </table>
+
+  <h3>WMS y WFS, lado a lado</h3>
+  <div class="dos">
+    <figure><img src="capturas/o01_getmap.png"><figcaption><b><span class="etiqueta wms">WMS GetMap</span></b> · GeoServer devuelve una <b>imagen</b>: provincias, ríos, rutas y localidades ya pintadas.</figcaption></figure>
+    <figure><img src="capturas/o03_getfeature.png"><figcaption><b><span class="etiqueta wfs">WFS GetFeature</span></b> · GeoServer devuelve <b>datos</b> (JSON): Resistencia con su geometría (punto en grados) y los atributos pedidos con <code>propertyName</code>: tipo, departamento, 274.490 habitantes. <code>numberMatched</code> es el total.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ======================= 3. A.1 ======================= -->
+<section class="salto">
+  <h2>3. A.1 · La base de datos espacial (PostGIS)</h2>
+  <p><b>Qué pide la consigna:</b> implementar un servidor de bases de datos espaciales y cargar las capas vectoriales del SIG IGN 250.</p>
+  <h3>Cómo lo hicimos</h3>
+  <ol class="pasos">
+    <li><b>Levantar PostgreSQL 17 + PostGIS 3.6</b> en Docker (<code>docker compose up -d db</code>). Usamos la imagen <code>imresamu/postgis</code> porque tiene versión para Mac con chip Apple (ARM); la oficial corría emulada y lenta.</li>
+    <li><b>Crear los esquemas</b> al arrancar por primera vez (<code>sql/01_esquemas.sql</code>): <code>ign</code> para las capas originales, <code>edicion</code> para lo que se edita desde el visor. Separarlos evita tocar por error los datos del IGN.</li>
+    <li><b>Cargar los 47 shapefiles</b> con <code>ogr2ogr</code> (<code>scripts/cargar.sh</code>). Para cada capa: tabla en <code>ign</code>, columna de geometría <code>geom</code>, clave <code>gid</code> e <b>índice espacial GiST</b>. Líneas y polígonos se pasan a "Multi" porque los shapefiles mezclan simples y múltiples.</li>
+    <li><b>Normalizar nombres:</b> <code>Líneas_de_Conducción_Ene</code> → <code>lineas_de_conduccion_ene</code>. Sin tildes ni mayúsculas, porque Mac y Windows escriben las tildes distinto y las mayúsculas en PostgreSQL obligan a usar comillas.</li>
+    <li><b>Controlar la carga</b> (<code>scripts/control.sh</code> → <code>docs/control-carga.md</code>): para cada capa compara cantidad de entidades del .shp con la tabla, el SRID (4326) y que tenga índice. Resultado: <b>47 capas controladas, 0 con problemas</b>.</li>
+    <li><b>Capa propia para editar:</b> <code>edicion.obras_rn11</code> (<code>sql/03_obras_rn11.sql</code>), puntos con tipo de obra, prioridad, estado y descripción, con reglas (CHECK) para que no entren valores inválidos.</li>
+  </ol>
+  <pre><span class="c"># scripts/cargar.sh (lo esencial)</span>
+ogr2ogr -f PostgreSQL PG: "$capa.shp" \
+  -nln "ign.$tabla" -nlt "$tipo" \
+  -lco GEOMETRY_NAME=geom -lco FID=gid -lco SPATIAL_INDEX=GIST -overwrite</pre>
+  <div class="caja idea">El <b>índice espacial</b> es como el índice de un libro pero para lugares: PostGIS no recorre las 118.955 rutas para saber cuáles caen en un rectángulo, va directo a las de esa zona. Por eso las consultas del visor tardan milisegundos.</div>
+  <figure><img src="capturas/qgis_01_postgis.png"><figcaption><b>QGIS leyendo las tablas directo de PostGIS</b> (127.0.0.1:5432, base <code>tpi</code>): provincias, Chaco, cursos de agua (87.419), red vial (118.955) y las 425 localidades de Chaco.</figcaption></figure>
+  <div class="caja probar">En pgAdmin o en una terminal: <code>docker compose exec db psql -U postgres -d tpi</code> y después <code>\dt ign.*</code> lista las 47 tablas; <code>select count(*) from ign.red_vial;</code> devuelve 118955.</div>
+  <div class="caja profe"><b>¿Por qué 4326 y no una proyección?</b> Porque es como vienen los datos del IGN y no queremos alterarlos. Cuando hay que medir, convertimos en el momento: <code>::geography</code> (metros sobre el elipsoide) o <code>ST_Transform(geom, 5347)</code>. Nunca medimos en grados.<br><b>¿Cómo sabés que se cargó todo?</b> Por el control automático: mismas cantidades que el shapefile en las 47 capas.</div>
+</section>
+
+<!-- ======================= 4. A.2 ======================= -->
+<section class="salto">
+  <h2>4. A.2 · El servidor de mapas (GeoServer)</h2>
+  <p><b>Qué pide la consigna:</b> un servidor de mapas que sirva las capas con servicios OGC (WMS y WFS).</p>
+  <h3>Cómo lo hicimos</h3>
+  <ol class="pasos">
+    <li><b>GeoServer 2.28</b> en Docker, en <code>127.0.0.1:8080/geoserver</code> (usuario admin).</li>
+    <li><b>Workspace <code>tpi</code></b>: la "carpeta" donde viven nuestras capas. Por eso las direcciones son <code>/geoserver/tpi/wms</code> y <code>/geoserver/tpi/wfs</code>, y las capas se llaman <code>tpi:red_vial</code>.</li>
+    <li><b>Almacenes (stores)</b>: conexiones a los esquemas <code>ign</code> y <code>edicion</code> de PostGIS. GeoServer no copia los datos: los lee de la base en cada pedido.</li>
+    <li><b>48 capas publicadas</b>: las 47 del IGN + <code>obras_rn11</code>, con título en castellano.</li>
+    <li><b>Estilos SLD</b> propios para las capas principales (red vial por tipo de camino, localidades por tamaño, provincias, puentes, obras). Así la leyenda muestra <b>clases</b>, como pide la consigna, y a cada escala se ve lo que corresponde.</li>
+    <li><b>Seguridad:</b> todos pueden leer; solo el usuario <code>editor</code> (rol EDITOR) puede escribir, y solo en <code>obras_rn11</code> (y la tabla de aprendizaje del buscador). Las capas del IGN no se pueden modificar.</li>
+    <li><b>Verificación automática</b> (<code>geoserver/verificar.py</code>): GetCapabilities, GetMap, GetFeature, GetLegendGraphic y WFS-T. Incluye "pruebas en contra": insertar sin usuario → rechazado; insertar en <code>red_vial</code> como editor → rechazado. <b>11 pruebas, 0 problemas.</b></li>
+  </ol>
+  <p>Todo eso lo hace un solo comando: <code>docker compose run --rm publicar</code> (usa la API REST de GeoServer).</p>
+  <div class="dos">
+    <figure><img src="capturas/g04_capas.png"><figcaption><b>Capas</b> publicadas en el workspace tpi.</figcaption></figure>
+    <figure><img src="capturas/g03_stores.png"><figcaption><b>Almacenes de datos</b>: las conexiones a PostGIS.</figcaption></figure>
+    <figure><img src="capturas/g07_reglas_datos.png"><figcaption><b>Seguridad de los datos</b>: lectura para todos (<code>*.*.r</code>), escritura solo EDITOR en <code>tpi.obras_rn11.w</code>.</figcaption></figure>
+    <figure><img src="capturas/g05_estilos.png"><figcaption><b>Estilos</b> SLD cargados.</figcaption></figure>
+  </div>
+  <figure class="media"><img src="capturas/o02_capabilities.png"><figcaption><b>WMS GetCapabilities</b>: la "carta" de GeoServer. Es lo primero que pide QGIS cuando lo conectás.</figcaption></figure>
+  <div class="caja probar">Abrí en el navegador: <code>http://127.0.0.1:8080/geoserver/tpi/wms?service=WMS&amp;request=GetCapabilities</code>. Y para ver datos: <code>http://127.0.0.1:8080/geoserver/tpi/ows?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=tpi:localidades&amp;count=3&amp;outputFormat=application/json</code></div>
+  <div class="caja profe"><b>¿Diferencia entre WMS y WFS?</b> WMS devuelve una imagen ya dibujada por el servidor; WFS devuelve las entidades (geometría + atributos) y el cliente decide qué hacer. <br><b>¿Por qué un usuario editor?</b> Para que la edición (WFS-T) no esté abierta a cualquiera. La contraseña no está en el visor: la agrega nginx solo en los pedidos a <code>/wfst</code>.</div>
+</section>
+
+<!-- ======================= 5. A.3 ======================= -->
+<section class="salto">
+  <h2>5. A.3 · El visor web, función por función</h2>
+  <p>El visor es una página hecha con <b>React</b> (los paneles y botones) y <b>OpenLayers</b> (el mapa). Tiene dos modos: <b>Simple</b> (palabras de todos los días) y <b>Pro</b> (vocabulario técnico de SIG). Las dos usan las mismas funciones por debajo.</p>
+  <div class="dos">
+    <figure><img src="capturas/v02_simple_inicio.png"><figcaption><b>Modo Simple</b>.</figcaption></figure>
+    <figure><img src="capturas/v01_pro_inicio.png"><figcaption><b>Modo Pro</b>: herramientas con su nombre técnico y la barra de estado (escala, zoom, coordenadas, SRC).</figcaption></figure>
+  </div>
+
+  <h3>Qué pasa cuando abrís el visor</h3>
+  <svg viewBox="0 0 760 150" aria-label="Recorrido de un pedido">
+    <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+    <g font-size="11">
+      <rect x="5" y="40" width="130" height="64" rx="10" fill="#fff0e6" stroke="#d9480f"/><text x="70" y="66" text-anchor="middle" font-weight="800">OpenLayers</text><text x="70" y="84" text-anchor="middle">calcula qué teselas</text><text x="70" y="98" text-anchor="middle">faltan en pantalla</text>
+      <rect x="175" y="40" width="130" height="64" rx="10" fill="white" stroke="#16181d"/><text x="240" y="66" text-anchor="middle" font-weight="800">pedido WMS</text><text x="240" y="84" text-anchor="middle">GetMap por POST</text><text x="240" y="98" text-anchor="middle">con SLD_BODY</text>
+      <rect x="345" y="40" width="110" height="64" rx="10" fill="#fff0e6" stroke="#d9480f"/><text x="400" y="66" text-anchor="middle" font-weight="800">nginx</text><text x="400" y="84" text-anchor="middle">(guarda en caché</text><text x="400" y="98" text-anchor="middle">las teselas)</text>
+      <rect x="495" y="40" width="120" height="64" rx="10" fill="#f1eafd" stroke="#6d28d9"/><text x="555" y="66" text-anchor="middle" font-weight="800">GeoServer</text><text x="555" y="84" text-anchor="middle">consulta PostGIS</text><text x="555" y="98" text-anchor="middle">y pinta el PNG</text>
+      <rect x="655" y="40" width="100" height="64" rx="10" fill="#e7f0fb" stroke="#2563a8"/><text x="705" y="66" text-anchor="middle" font-weight="800">PostGIS</text><text x="705" y="84" text-anchor="middle">usa el índice</text><text x="705" y="98" text-anchor="middle">espacial</text>
+      <line x1="135" y1="72" x2="173" y2="72" stroke="#16181d" stroke-width="1.5" marker-end="url(#g)"/><line x1="305" y1="72" x2="343" y2="72" stroke="#16181d" stroke-width="1.5" marker-end="url(#g)"/><line x1="455" y1="72" x2="493" y2="72" stroke="#16181d" stroke-width="1.5" marker-end="url(#g)"/><line x1="615" y1="72" x2="653" y2="72" stroke="#16181d" stroke-width="1.5" marker-end="url(#g)"/>
+      <path d="M555 104 Q 300 150 70 106" fill="none" stroke="#16181d" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#g)"/><text x="300" y="140" text-anchor="middle" fill="#5b616e">la imagen vuelve y OpenLayers la pone en su lugar</text>
+    </g>
+  </svg>
+
+  <h3>Las funciones que pide la consigna</h3>
+  <table>
+    <tr><th style="width:21%">Función</th><th style="width:30%">Qué servicio usa</th><th>Cómo funciona</th><th style="width:17%">Archivo</th></tr>
+    <tr><td><b>Navegación</b> (paneo, zoom)</td><td>WMS GetMap (las teselas)</td><td>Arrastrar, rueda, pellizco, botones +/−, Shift+arrastrar (zoom a rectángulo), y ahora también los gestos de QGIS (ver sección 6).</td><td><code>visor.ts</code>, <code>navegacion.ts</code></td></tr>
+    <tr><td><b>Activar / desactivar capas</b></td><td>WMS GetMap con <b>todas las capas prendidas juntas</b></td><td>En vez de 48 imágenes superpuestas, el visor pide una sola imagen por tesela con la lista de capas prendidas, en orden de dibujo. Prender o apagar una capa cambia esa lista.</td><td><code>visor.ts</code> (<code>actualizarWms</code>)</td></tr>
+    <tr><td><b>Leyenda</b> y <b>escala</b></td><td>WMS GetLegendGraphic</td><td>Cada capa muestra la imagen de leyenda que dibuja GeoServer con las clases de su SLD. La escala gráfica y la numérica (1:…) se calculan con la resolución del mapa.</td><td><code>LeyendaGeneral.tsx</code>, <code>BarraEstado.tsx</code></td></tr>
+    <tr><td><b>Consulta por punto</b></td><td><span class="etiqueta wms">WMS</span> GetFeatureInfo</td><td>Clic en el mapa → el visor le pregunta a GeoServer qué hay en ese píxel, en las capas prendidas (o la elegida), hasta 10 entidades.</td><td><code>herramientas.ts</code></td></tr>
+    <tr><td><b>Consulta por rectángulo</b></td><td><span class="etiqueta wfs">WFS</span> GetFeature + filtro BBOX</td><td>Un pedido por capa, con el rectángulo como filtro y solo lo que se dibuja a esa escala. Trae hasta 50 por capa y el total real; el resto se ve en el explorador.</td><td><code>herramientas.ts</code>, <code>explorador.ts</code></td></tr>
+    <tr><td><b>Medición de distancias</b> (y áreas)</td><td>Ninguno: se calcula en el navegador</td><td>Se dibuja la línea y se mide <b>geodésicamente</b> (<code>ol/sphere</code>), sobre la esfera terrestre. No en grados ni en metros de Mercator, que estiran las distancias.</td><td><code>herramientas.ts</code></td></tr>
+    <tr><td><b>Ingresar nuevos elementos</b></td><td><span class="etiqueta wfst">WFS-T</span> Insert</td><td>Clic sobre la ruta → formulario (tipo, prioridad, descripción) → se manda un XML Transaction/Insert a <code>/wfst</code>; nginx agrega el usuario editor; GeoServer lo guarda en <code>edicion.obras_rn11</code> de PostGIS.</td><td><code>obras.ts</code>, <code>FormObra.tsx</code></td></tr>
+  </table>
+  <div class="dos">
+    <figure><img src="capturas/v03_pro_capas.png"><figcaption><b>Capas</b> agrupadas por tema, con opacidad y "ver solo esta".</figcaption></figure>
+    <figure><img src="capturas/v04_pro_leyenda.png"><figcaption><b>Leyenda</b> con las clases (GetLegendGraphic) y escala abajo.</figcaption></figure>
+    <figure><img src="capturas/v08_pro_distancia.png"><figcaption><b>Medición</b> geodésica de Resistencia a Sáenz Peña.</figcaption></figure>
+    <figure><img src="capturas/v09_pro_alta.png"><figcaption><b>Nueva obra</b>: el punto sobre la RN11 y el formulario de atributos (WFS-T Insert).</figcaption></figure>
+  </div>
+  <figure class="media"><img src="capturas/v05_pro_punto.png"><figcaption><b>Consulta por punto</b> en el Pro: la ficha de lo tocado y, abajo, la caja <span class="etiqueta wms">WMS</span> GetFeatureInfo con el pedido real (copiar / abrir).</figcaption></figure>
+
+  <div class="caja profe"><b>¿Por qué la consulta por punto es WMS y la del rectángulo es WFS?</b> Para un punto alcanza con preguntar "qué hay en este píxel de la imagen" (GetFeatureInfo respeta lo que se ve dibujado). Para un rectángulo necesitamos todas las entidades de la zona con sus datos y la cantidad total: eso es WFS con filtro BBOX.<br>
+  <b>¿Por qué "hasta 50 por capa"?</b> Para no bajar 40.000 entidades con geometría al navegador. El total sí es el real (GeoServer lo informa en <code>numberMatched</code>), y para recorrerlas todas está el explorador, que pide de a 50 páginas.<br>
+  <b>¿Por qué las teselas van por POST?</b> Porque el estilo (SLD) viaja en el pedido, y en la URL superaba el tamaño máximo (error 431).</div>
+</section>
+
+<!-- ======================= 6. LO NUEVO ======================= -->
+<section class="salto">
+  <h2>6. Lo nuevo: consultar una capa, ver miles de resultados, moverse como QGIS</h2>
+  <h3>Consultar una sola capa</h3>
+  <p>En QGIS, la herramienta Identificar tiene un "modo": capa actual o todas. En el visor ahora, al elegir <b>Identificar</b> o <b>Selección BBOX</b> (Pro) o <b>¿Qué hay acá?</b> / <b>Zona</b> (Simple) aparece el selector <b>Consultar / Mirar en</b>: "Todas las capas visibles" o una sola. Si elegís una capa apagada, se prende sola. Técnicamente cambia <code>QUERY_LAYERS</code> (WMS) o <code>typeName</code> (WFS).</p>
+  <div class="dos">
+    <figure><img src="capturas/v05b_pro_selector.png"><figcaption><b>Pro</b>: selector "Consultar" junto a la ayuda de la herramienta.</figcaption></figure>
+    <figure><img src="capturas/v12_simple_rectangulo.png"><figcaption><b>Simple</b>: "Mirar en" en la burbuja de la herramienta, y el botón grande <b>Ver las 3.348, ordenadas</b>.</figcaption></figure>
+  </div>
+  <p>Además, con <b>clic derecho</b> en cualquier lugar del mapa (con cualquier herramienta, salvo mientras medís o cargás una obra) aparece "¿Qué hay acá?": la misma consulta por punto.</p>
+
+  <h3>Ver miles de resultados: el explorador</h3>
+  <p>Antes, un rectángulo grande decía "1.800 lagunas" pero mostraba solo 50 y el resumen por tipo era "de las 50 mostradas". Ahora el botón <b>Ver todo</b> (o "ver todas" al lado de cada capa) abre el explorador:</p>
+  <ul>
+    <li><b>Izquierda:</b> las capas de la consulta con su total real.</li>
+    <li><b>Agrupar por</b> (tipo, departamento…): cuántas hay de cada clase entre <b>todas</b>, no entre 50. Un clic en una barra filtra.</li>
+    <li><b>Buscar</b> en todas las columnas de texto, sin importar tildes ni mayúsculas.</li>
+    <li><b>Tabla de a 50 por página</b>, ordenable por columna, con <b>Ver en el mapa</b> en cada fila, y <b>Descargar CSV</b> con todo lo filtrado.</li>
+  </ul>
+  <figure><img src="capturas/v07_pro_explorador.png"><figcaption><b>Explorador</b> (Pro): agrupado por tipo, paginado. Abajo de todo muestra el pedido WFS de la página.</figcaption></figure>
+  <div class="caja idea">Nada se baja entero: el navegador le pide a GeoServer <b>solo la página que mirás</b> (<code>startIndex</code> + <code>maxFeatures</code>), y para contar por tipo pide <b>una sola columna sin geometría</b>. Por eso funciona igual con 50 o con 40.000. El filtro es exactamente el mismo de la consulta (BBOX + escala), así los totales coinciden con el panel.</div>
+  <pre><span class="c">POST /geoserver/tpi/ows   (una página del explorador)</span>
+service=WFS  version=1.1.0  request=GetFeature  typeName=tpi:espejo_de_agua_hid
+maxFeatures=50  startIndex=50  sortBy=nombre A  propertyName=nombre,tipo,...
+FILTER=&lt;ogc:Filter&gt;&lt;ogc:And&gt;&lt;ogc:BBOX&gt;…&lt;/ogc:BBOX&gt;
+        &lt;ogc:PropertyIsLike matchCase="false"&gt;…*laguna*…&lt;/ogc:PropertyIsLike&gt;&lt;/ogc:And&gt;&lt;/ogc:Filter&gt;</pre>
+
+  <h3>Los términos WMS / WFS a la vista</h3>
+  <p>Cada resultado tiene ahora una caja con el <b>servicio</b> (<span class="etiqueta wms">WMS</span> o <span class="etiqueta wfs">WFS</span>), la <b>operación</b>, el método y, en "Ver el pedido", la dirección exacta con botones para copiarla o abrirla en otra pestaña. Es lo mismo que se ve en F12 → Red, pero sin abrir F12. En el modo <b>Simple</b> la caja aparece cerrada como <b>"¿Cómo lo sabe el mapa?"</b>: al abrirla lo explica en palabras comunes y recién ahí nombra la sigla, para no llenar de jerga a quien no es del tema.</p>
+
+  <h3>Moverse como en QGIS</h3>
+  <table>
+    <tr><th style="width:32%">Gesto</th><th>Qué hace</th><th style="width:22%">Igual que en QGIS</th></tr>
+    <tr><td>Rueda del mouse o dos dedos</td><td>Acerca/aleja donde está el cursor</td><td>Sí</td></tr>
+    <tr><td><b>Barra espaciadora + mover el mouse</b></td><td>Mueve el mapa con <b>cualquier</b> herramienta (sin soltar la de consulta o medición)</td><td>Sí</td></tr>
+    <tr><td><b>Botón del medio</b> (rueda apretada) + arrastrar</td><td>Mueve el mapa con cualquier herramienta</td><td>Sí</td></tr>
+    <tr><td>Flechas</td><td>Mueven el mapa un cuarto de pantalla</td><td>Sí</td></tr>
+    <tr><td>Re Pág / Av Pág</td><td>Acercan / alejan</td><td>Sí</td></tr>
+    <tr><td>Shift + arrastrar</td><td>Zoom a un rectángulo (la lupa)</td><td>Similar</td></tr>
+    <tr><td>Ajustes → "Deslizar dos dedos" → <b>Mueve el mapa</b></td><td>Opcional: en el trackpad dos dedos desplazan y el pellizco acerca (como las apps de mapas de Mac)</td><td>—</td></tr>
+  </table>
+  <figure class="chica"><img src="capturas/v11_config_navegacion.png" onerror="this.parentNode.style.display='none'"><figcaption><b>Ajustes → Moverse por el mapa (como en QGIS)</b>: la opción del trackpad y la lista de atajos.</figcaption></figure>
+</section>
+
+<!-- ======================= 7. F12 ======================= -->
+<section class="salto">
+  <h2>7. Mirar el visor por dentro con F12</h2>
+  <p>Las herramientas de desarrollador de Chrome muestran cada pedido que hace la página. Es la mejor forma de <b>demostrarle al profe</b> que el visor usa WMS y WFS de verdad.</p>
+  <ol class="pasos">
+    <li>Abrí el visor (<code>http://127.0.0.1:8081</code>) y apretá <b>F12</b> (en Mac: <b>⌥ ⌘ I</b>).</li>
+    <li>Andá a la pestaña <b>Network</b> (Red). Tildá <b>Preserve log</b> para que no se borre.</li>
+    <li>Mové el mapa: aparecen muchas líneas <code>wms</code> → son las <b>teselas WMS GetMap</b> (tipo <i>png</i>).</li>
+    <li>Escribí <code>ows</code> en el filtro y hacé una consulta por rectángulo: aparecen los <b>WFS GetFeature</b>, uno por capa.</li>
+    <li>Hacé clic en uno → pestaña <b>Payload</b>: ves <code>request=GetFeature</code>, <code>typeName</code> y el <code>FILTER</code> con el BBOX. Pestaña <b>Preview/Response</b>: el JSON que devolvió GeoServer.</li>
+    <li>Con Identificar o clic derecho aparece <code>wms?REQUEST=GetFeatureInfo…</code>. Al guardar una obra aparece <code>wfst</code> (el Transaction).</li>
+  </ol>
+  <figure><img src="capturas/f12_01_red_getmap.png"><figcaption><b>F12 → Network al abrir el visor</b>: las teselas WMS (GetMap) que forman el mapa.</figcaption></figure>
+  <figure><img src="capturas/f12_02_red_wfs.png"><figcaption><b>Después de una consulta por rectángulo</b>: los pedidos <code>ows</code> son WFS GetFeature (tipo <i>fetch</i>). El panel dice "519 entidades en 5 capas · WFS GetFeature".</figcaption></figure>
+  <table>
+    <tr><th>Lo que ves en Network</th><th>Qué es</th></tr>
+    <tr><td><code>wms</code> (POST, png)</td><td>Una tesela: WMS GetMap con las capas prendidas</td></tr>
+    <tr><td><code>wms?REQUEST=GetFeatureInfo…</code></td><td>Consulta por punto / clic derecho</td></tr>
+    <tr><td><code>wms?REQUEST=GetLegendGraphic…</code></td><td>Imagen de leyenda</td></tr>
+    <tr><td><code>ows</code> (POST, json)</td><td>WFS GetFeature: rectángulo, explorador, tabla</td></tr>
+    <tr><td><code>ows?service=WFS…DescribeFeatureType</code></td><td>Pide las columnas de una capa (para la tabla y el explorador)</td></tr>
+    <tr><td><code>wfst</code> (POST, xml)</td><td>WFS-T Transaction: guardar, editar o borrar una obra</td></tr>
+    <tr><td>Status 200 / 502</td><td>200 = salió bien. 502/504 = GeoServer apagado (el visor lo avisa)</td></tr>
+  </table>
+  <div class="caja probar">En la pestaña <b>Console</b> no tiene que haber errores rojos. Si apagás GeoServer (<code>docker stop tpi-gis-geoserver-1</code>) y consultás, el visor dice "El servidor de mapas (GeoServer) no está respondiendo. Probá de nuevo en un momento." en unos segundos, en vez de quedarse cargando.</div>
+</section>
+
+<!-- ======================= 8. QGIS ======================= -->
+<section class="salto">
+  <h2>8. QGIS: cómo carga nuestras capas</h2>
+  <p>QGIS puede usar los datos de <b>dos formas</b>, y conviene mostrar las dos:</p>
+  <div class="caja idea">Usamos <b>QGIS 3.44 LTR</b> (la versión de largo plazo). La 4.2 se cierra sola al abrir en macOS 27.2 por un error de la biblioteca Qt con el ícono del Dock (reportado en GitHub, issues #67981 y #68050). El proyecto listo de la parte B está en <code>docs/explicacion/qgis/parte_b.qgz</code>: se abre con <b>Proyecto → Abrir</b> y ya trae las conexiones, los estilos y la transformación a POSGAR guardada.</div>
+  <h3>a) Directo a PostGIS (como lo usamos para el análisis)</h3>
+  <ol class="pasos">
+    <li>Menú <b>Capa → Administrador de fuentes de datos</b> (Ctrl+L) → <b>PostgreSQL</b> → <b>Nueva</b>.</li>
+    <li>Nombre: <code>TPI PostGIS</code>; Host <code>127.0.0.1</code>; Puerto <code>5432</code>; Base <code>tpi</code>; usuario/contraseña <code>postgres</code>. <b>Probar conexión</b> → Aceptar.</li>
+    <li><b>Conectar</b>: aparecen los esquemas <code>ign</code>, <code>edicion</code> y <code>analisis</code>. Elegí tablas → <b>Añadir</b>.</li>
+  </ol>
+  <p>Por dentro, QGIS manda SQL a PostGIS pidiendo solo lo que entra en la pantalla (usa el índice espacial).</p>
+  <h3>b) Como cliente OGC de nuestro GeoServer</h3>
+  <ol class="pasos">
+    <li><b>Administrador de fuentes → WMS/WMTS → Nueva</b>: URL <code>http://127.0.0.1:8080/geoserver/tpi/wms</code>. Al conectar, QGIS hace <b>GetCapabilities</b> y lista las 48 capas.</li>
+    <li><b>Administrador de fuentes → WFS / OGC API Features → Nueva</b>: URL <code>http://127.0.0.1:8080/geoserver/tpi/wfs</code>. Las capas llegan como entidades (se puede abrir la tabla de atributos).</li>
+  </ol>
+  <figure><img src="capturas/qgis_02_wms_wfs.png"><figcaption><b>QGIS como cliente de GeoServer</b>: "Red vial (WMS)" llega como imagen, con la leyenda de clases que arma GeoServer; "Localidades (WFS)" llega como puntos con datos.</figcaption></figure>
+  <figure class="media"><img src="capturas/qgis_03_tabla_wfs.png"><figcaption><b>Tabla de atributos de la capa WFS</b>: los datos viajaron desde PostGIS → GeoServer → QGIS.</figcaption></figure>
+  <div class="caja profe"><b>¿Qué ventaja tiene WFS en QGIS frente a WMS?</b> Con WFS tenés las entidades: podés consultarlas, filtrarlas, medirlas y usarlas en geoprocesos. Con WMS solo ves el dibujo.<br><b>¿Por qué para el análisis fuimos directo a PostGIS?</b> Porque es más rápido, exacto (sin intermediarios) y el SQL queda guardado y se puede repetir.</div>
+</section>
+
+<!-- ======================= 9. PARTE B ======================= -->
+<section class="salto">
+  <h2>9. B · Análisis de la RN11 en Chaco, paso a paso</h2>
+  <p>El Ministerio quiere hacer mantenimiento en la RN11 dentro de Chaco y necesita: <b>(1)</b> los km de traza, <b>(2)</b> la población afectada en dos franjas excluyentes (hasta 10 km y hasta 20 km) y <b>(3)</b> cuántos y cuáles puentes cruzan la traza. Lo resolvimos con <b>SQL en PostGIS</b> (carpeta <code>analysis/</code>), lo verificamos en <b>QGIS</b> y coincide con el <b>tablero del visor</b>.</p>
+  <div class="resultado">
+    <div><b>172,37 km</b><span>de RN11 en Chaco (68 tramos)</span></div>
+    <div><b>363.320 hab.</b><span>hasta 10 km · 22 localidades</span></div>
+    <div><b>26.080 hab.</b><span>entre 10 y 20 km · 15 localidades</span></div>
+    <div><b>17 puentes</b><span>sobre la traza (a menos de 100 m)</span></div>
+  </div>
+  <div class="caja probar">Para repetir todo: <code>docker compose exec -T db psql -U postgres -d tpi -f - &lt; analysis/b0_rn11_chaco.sql</code> y lo mismo con <code>b1_longitud.sql</code>, <code>b2_poblacion.sql</code> y <code>b3_puentes.sql</code>. Crean las capas del esquema <code>analisis</code>, que después se abren en QGIS (proyecto <code>docs/explicacion/qgis/parte_b.qgz</code>).</div>
+
+  <h3>Paso 0 · Encontrar la RN11 (y solo la nacional)</h3>
+  <p><b>Problema:</b> en <code>red_vial</code>, <code>nro_ruta = '11'</code> trae la Ruta <b>Nacional</b> 11 <b>y también rutas provinciales 11</b> de otras provincias. <b>Criterio:</b> filtrar además por <code>administra = 'Nacional'</code> y recortar con el polígono de Chaco.</p>
+  <figure><img src="capturas/qgis_04_seleccion_rn11.png"><figcaption><b>En QGIS</b>: Seleccionar por expresión <code>"nro_ruta" = '11' AND "administra" = 'Nacional'</code> (en rojo). Selecciona la RN11 de todo el país (354 tramos): falta recortarla a Chaco.</figcaption></figure>
+  <pre><span class="c">-- analysis/b0_rn11_chaco.sql</span>
+create table analisis.rn11_chaco as
+select r.gid, r.nombre, st_intersection(r.geom, p.geom) as geom      <span class="c">-- recorte a Chaco</span>
+from ign.red_vial r
+join ign.provincias p on p.provincia = 'Chaco' and st_intersects(r.geom, p.geom)
+where r.nro_ruta = '11' and r.administra = 'Nacional';</pre>
+  <p><b>En QGIS a mano:</b> Procesos → <i>Extraer por expresión</i> (la expresión de arriba) → luego <i>Vectorial → Geoproceso → Cortar</i> con la capa Chaco.</p>
+
+  <h3>B.1 · ¿Cuántos km tiene la traza en Chaco?</h3>
+  <pre><span class="c">-- analysis/b1_longitud.sql</span>
+select count(*) as tramos,
+       sum(st_length(geom::geography)) / 1000            as km_geodesicos,   <span class="c">-- sobre el elipsoide</span>
+       sum(st_length(st_transform(geom, 5347))) / 1000   as km_posgar_faja5  <span class="c">-- contraste en proyección</span>
+from analisis.rn11_chaco;</pre>
+  <table><tr><th>tramos</th><th>km geodésicos (elipsoide WGS 84)</th><th>km en POSGAR 2007 faja 5</th></tr><tr><td>68</td><td><b>172,37</b></td><td>172,39</td></tr></table>
+  <p>Las dos formas dan prácticamente lo mismo (2 m de diferencia cada 172 km): el número es confiable. <b>Nunca</b> se mide en grados (<code>st_length(geom)</code> daría ~1,6 "grados", que no significa nada).</p>
+  <div class="dos">
+    <figure><img src="capturas/qgis_06_rn11.png"><figcaption>La RN11 recortada a Chaco (rojo).</figcaption></figure>
+    <figure><img src="capturas/qgis_05_longitud.png"><figcaption><b>En QGIS</b>: campo calculado <code>$length / 1000</code> (elipsoidal, con el elipsoide del proyecto). La suma da 172,37 km.</figcaption></figure>
+  </div>
+  <p><b>En QGIS a mano:</b> Propiedades del proyecto → General → Elipsoide WGS 84 → Calculadora de campos con <code>$length/1000</code> → Estadísticas básicas (Σ suma).</p>
+</section>
+
+<section class="salto">
+  <h3>B.2 · ¿A cuánta población afecta? (franjas excluyentes)</h3>
+  <svg viewBox="0 0 760 170" aria-label="Franjas excluyentes">
+    <rect x="0" y="10" width="760" height="150" fill="#fbf8f2"/>
+    <rect x="60" y="15" width="640" height="140" rx="70" fill="#fde68a" opacity=".7"/>
+    <rect x="160" y="50" width="440" height="70" rx="35" fill="#f97316" opacity=".55"/>
+    <line x1="180" y1="85" x2="580" y2="85" stroke="#d62d20" stroke-width="5"/>
+    <text x="380" y="78" text-anchor="middle" font-size="12" font-weight="800" fill="#7f1d1d">RN11</text>
+    <circle cx="250" cy="100" r="7" fill="#b91c1c"/><circle cx="470" cy="65" r="7" fill="#b91c1c"/><text x="300" y="112" font-size="11" font-weight="700">franja 1: hasta 10 km</text>
+    <circle cx="120" cy="40" r="7" fill="#d97706"/><circle cx="650" cy="130" r="7" fill="#d97706"/><text x="80" y="30" font-size="11" font-weight="700">franja 2: más de 10 y hasta 20 km</text>
+    <circle cx="730" cy="30" r="6" fill="#9aa1ad"/><text x="630" y="26" font-size="10.5" fill="#5b616e">afuera: no cuenta</text>
+  </svg>
+  <p><b>Criterio de "excluyentes":</b> cada localidad se cuenta <b>una sola vez</b>, en la franja más cercana. Las de la franja 1 no se vuelven a sumar en la franja 2. La distancia es geodésica (metros reales) desde el punto de la localidad a la traza.</p>
+  <pre><span class="c">-- analysis/b2_poblacion.sql (lo esencial)</span>
+select l.nombre, l.canthab,
+       st_distance(l.geom::geography, traza.geom::geography) as distancia_m,
+       case when <span class="c">/* distancia */</span> &lt;= 10000 then 1 else 2 end      as franja
+from ign.localidades l, traza, ign.provincias p
+where p.provincia = 'Chaco' and st_intersects(l.geom, p.geom)          <span class="c">-- dentro de Chaco</span>
+  and st_dwithin(l.geom::geography, traza.geom::geography, 20000);    <span class="c">-- a 20 km o menos</span></pre>
+  <table>
+    <tr><th>Franja</th><th>Localidades</th><th>Habitantes</th><th>Sin dato de habitantes</th></tr>
+    <tr><td>1 · hasta 10 km</td><td>22</td><td><b>363.320</b></td><td>14</td></tr>
+    <tr><td>2 · más de 10 y hasta 20 km</td><td>15</td><td><b>26.080</b></td><td>7</td></tr>
+    <tr><td>Total hasta 20 km</td><td>37</td><td><b>389.400</b></td><td>21</td></tr>
+  </table>
+  <figure><img src="capturas/qgis_07_franjas.png"><figcaption><b>En QGIS</b>: las áreas de influencia (naranja hasta 10 km, amarillo de 10 a 20) y las localidades por franja con sus habitantes. Resistencia (274.490), Barranqueras, Fontana y Margarita Belén caen en la franja 1.</figcaption></figure>
+  <div class="caja profe"><b>Dos decisiones que hay que poder defender:</b><br>
+  1) <b>Localidades sin habitantes.</b> El IGN tiene el dato <code>canthab</code> solo en algunas localidades (en Chaco, 90 de 425). Las 21 sin dato se cuentan como localidades pero suman 0 habitantes, y lo informamos aparte ("sin dato"). No inventamos población.<br>
+  2) <b>"De Chaco" = dentro del polígono de Chaco.</b> General Lucio V. Mansilla (2.337 hab., a 230 m de la ruta) figura como "Formosa" en la tabla, pero el punto cae del lado chaqueño del límite digitalizado (río Bermejo). Usamos el criterio espacial, igual que el visor. Si se usara el atributo, la franja 1 daría 21 localidades y 360.983 hab.<br>
+  <b>Contraste:</b> hay localidades de Corrientes, Formosa y Santa Fe a menos de 20 km de la traza (por ejemplo, Corrientes capital a 18,4 km). No se suman porque la obra y el pedido son de Chaco, pero el SQL las lista.</div>
+  <p><b>En QGIS a mano:</b> Vectorial → Geoproceso → <i>Buffer</i> sobre la RN11 con 10.000 m y otro con 20.000 m (el proyecto en EPSG:5347 para que sean metros) → <i>Diferencia</i> entre el de 20 y el de 10 (para que sean excluyentes) → <i>Seleccionar por localización</i> las localidades que intersectan cada franja → <i>Estadísticas básicas</i> sobre <code>canthab</code> de lo seleccionado.</p>
+  <figure class="media"><img src="capturas/qgis_07b_tabla_franjas.png"><figcaption>Tabla de la capa <code>analisis.localidades_franja</code>: franja, nombre, habitantes y distancia en metros.</figcaption></figure>
+</section>
+
+<section class="salto">
+  <h3>B.3 · ¿Cuántos y cuáles puentes cruzan la traza?</h3>
+  <svg viewBox="0 0 760 130" aria-label="Tolerancia de puentes">
+    <rect x="0" y="0" width="760" height="130" fill="#fbf8f2"/>
+    <rect x="40" y="40" width="680" height="50" fill="#d62d20" opacity=".12"/>
+    <line x1="40" y1="65" x2="720" y2="65" stroke="#d62d20" stroke-width="5"/>
+    <path d="M200 0 Q 220 65 190 130" stroke="#4a90c2" stroke-width="5" fill="none"/>
+    <path d="M520 0 Q 540 65 560 130" stroke="#4a90c2" stroke-width="5" fill="none"/>
+    <circle cx="214" cy="57" r="7" fill="#111"/><circle cx="538" cy="78" r="7" fill="#111"/>
+    <circle cx="380" cy="115" r="7" fill="#9aa1ad"/><text x="392" y="119" font-size="10.5" fill="#5b616e">puente de otra ruta (a más de 100 m): no cuenta</text>
+    <text x="45" y="34" font-size="11" font-weight="700" fill="#7f1d1d">franja de tolerancia: 100 m a cada lado de la RN11</text>
+    <text x="232" y="52" font-size="10.5">puente (punto) cerca de la línea</text>
+  </svg>
+  <p><b>Problema:</b> los puentes son <b>puntos</b> y la ruta es una <b>línea</b>; se digitalizaron por separado, así que un puente casi nunca cae exactamente sobre la línea (están a 1–90 m). <b>Criterio:</b> contar los puentes a <b>menos de 100 m</b> de la traza. Lo revisamos en el mapa: con 50 m se pierden puentes que sí están sobre la ruta; con 100 m no entra ninguno de otra ruta. Para cada puente buscamos además qué curso de agua cruza.</p>
+  <pre><span class="c">-- analysis/b3_puentes.sql (lo esencial)</span>
+select p.gid, p.tipo, st_distance(p.geom::geography, traza.geom::geography) as distancia_m,
+       (select c.nombre from ign.curso_de_agua_hid c          <span class="c">-- el río o arroyo que cruza</span>
+         where st_dwithin(c.geom::geography, p.geom::geography, 300)
+         order by st_distance(c.geom::geography, p.geom::geography) limit 1) as cruza
+from ign.puente_red_vial_puntos p, traza
+where st_dwithin(p.geom::geography, traza.geom::geography, 100);</pre>
+  <div class="dos">
+    <figure><img src="capturas/qgis_08_puentes.png"><figcaption><b>Los 17 puentes</b> sobre la RN11, rotulados con el curso que cruzan.</figcaption></figure>
+    <figure><img src="capturas/qgis_08b_tabla_puentes.png"><figcaption>Tabla de <code>analisis.puentes_rn11</code>: tipo, curso que cruza y distancia a la traza.</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>#</th><th>Cruza</th><th>Dist. (m)</th><th>#</th><th>Cruza</th><th>Dist. (m)</th></tr>
+    <tr><td>1</td><td>Río Bermejo</td><td>1,8</td><td>10</td><td>Arroyo Guaycurú</td><td>80,2</td></tr>
+    <tr><td>2</td><td>Arroyo Cangüí Grande</td><td>69,5</td><td>11</td><td>(sin curso cercano)</td><td>35,5</td></tr>
+    <tr><td>3</td><td>Arroyo</td><td>81,0</td><td>12</td><td>(sin curso cercano)</td><td>53,0</td></tr>
+    <tr><td>4</td><td>Arroyo Zapirán</td><td>14,3</td><td>13</td><td>Río Negro</td><td>87,1</td></tr>
+    <tr><td>5</td><td>Arroyo</td><td>2,5</td><td>14</td><td>Río Salado</td><td>52,2</td></tr>
+    <tr><td>6</td><td>Arroyo</td><td>11,8</td><td>15</td><td>Arroyo Saladito</td><td>67,5</td></tr>
+    <tr><td>7</td><td>Arroyo Quía</td><td>6,2</td><td>16</td><td>(sin curso cercano)</td><td>34,1</td></tr>
+    <tr><td>8</td><td>Arroyo</td><td>88,5</td><td>17</td><td>Arroyo Saladillo</td><td>18,2</td></tr>
+    <tr><td>9</td><td>(sin curso cercano)</td><td>0,9</td><td></td><td></td><td></td></tr>
+  </table>
+  <p class="pie">Ordenados de norte a sur. Los 17 son del tipo "Puentes para toda clase de vehículos". El IGN no les carga nombre; los identificamos por el curso de agua que cruzan.</p>
+  <p><b>En QGIS a mano:</b> Buffer de 100 m sobre la RN11 → Seleccionar por localización los puntos de <code>puente_red_vial_puntos</code> que intersectan el buffer → abrir la tabla con "mostrar seleccionadas".</p>
+
+  <h3>Verificación cruzada con el visor</h3>
+  <figure><img src="capturas/v10_pro_tablero.png"><figcaption><b>Tablero RN11 del visor</b> (Ver RN11): las mismas cifras calculadas en vivo con WFS (172,4 km · 22 localidades / 363.320 hab. · 15 / 26.080 · 17 puentes). Tres caminos distintos (SQL, QGIS y visor) dan el mismo resultado.</figcaption></figure>
+  <div class="caja profe"><b>¿Por qué geography y no geometry?</b> Porque las capas están en grados; <code>::geography</code> calcula sobre el elipsoide en metros. Contrastamos con POSGAR 2007 faja 5 y da lo mismo.<br><b>¿Por qué 100 m para puentes?</b> Por la diferencia de digitalización entre capas; lo validamos visualmente (ver captura).<br><b>¿Por qué el visor tuvo que calcular la distancia exacta él?</b> Porque el DWithin de GeoServer sobre grados aproxima: a 20 km dejaba afuera a Puerto Bermejo Nuevo (19,89 km). El visor pide candidatos con margen y mide exacto.</div>
+</section>
+
+<!-- ======================= 10. PRUEBAS ======================= -->
+<section class="salto">
+  <h2>10. Qué probamos para que no se rompa</h2>
+  <p>El profe va a intentar romper el visor. Esto lo probamos con un navegador automático (Playwright) sobre el visor real:</p>
+  <table>
+    <tr><th style="width:45%">Intento</th><th>Qué pasa</th></tr>
+    <tr><td>Clic en el océano / donde no hay nada</td><td>"Ninguna capa prendida tiene entidades en ese punto". Sin errores.</td></tr>
+    <tr><td>Rectángulo con todas las capas apagadas</td><td>Aviso claro: no hay entidades en el rectángulo.</td></tr>
+    <tr><td>Rectángulo gigante (miles de entidades)</td><td>Muestra 50 por capa + total real; "Ver todo" abre el explorador paginado.</td></tr>
+    <tr><td>Muchos clics o rectángulos seguidos rápido</td><td>Siempre queda el resultado del <b>último</b> (las respuestas viejas se descartan).</td></tr>
+    <tr><td>Cambiar de herramienta mientras consulta</td><td>La consulta vieja se descarta; no queda "Buscando…" colgado.</td></tr>
+    <tr><td>Apagar GeoServer en plena demo</td><td>"El servidor de mapas (GeoServer) no está respondiendo. Probá de nuevo en un momento." en ~4 s (nginx) o 20 s como mucho (visor). Al volver a prenderlo, sigue andando.</td></tr>
+    <tr><td>Buscar <code>o'h&lt;script&gt;</code> en el explorador</td><td>0 resultados, sin errores (el texto se escapa antes de ir al filtro).</td></tr>
+    <tr><td>Consultar una capa apagada</td><td>Se prende sola y se consulta.</td></tr>
+    <tr><td>Insertar en una capa del IGN o sin usuario (WFS-T)</td><td>GeoServer lo rechaza (probado en <code>verificar.py</code>).</td></tr>
+    <tr><td>Valores inválidos en una obra</td><td>La tabla tiene CHECK: PostGIS no acepta tipos/prioridades fuera de la lista.</td></tr>
+    <tr><td>Barra espaciadora / botón del medio en modo rectángulo</td><td>Mueve el mapa sin disparar una consulta.</td></tr>
+  </table>
+  <p>Además, el visor tiene una batería de regresión (<code>cd web &amp;&amp; npm run verificar</code>) que recorre los dos modos, claro y oscuro, en 1366×768, 1536×864 y 2560×1440.</p>
+
+  <h2 style="margin-top:8mm">11. Preguntas probables del profe</h2>
+  <table>
+    <tr><th style="width:36%">Pregunta</th><th>Respuesta corta</th></tr>
+    <tr><td>¿Dónde están guardados los datos?</td><td>En PostGIS (Docker), base <code>tpi</code>, esquema <code>ign</code>. GeoServer y QGIS los leen de ahí.</td></tr>
+    <tr><td>¿El visor lee los shapefiles?</td><td>No. El visor solo habla con GeoServer por WMS/WFS. Los shapefiles se usaron una vez para cargar la base.</td></tr>
+    <tr><td>¿Qué es lo que ves cuando movés el mapa?</td><td>Teselas WMS GetMap de 512 px que pinta GeoServer; nginx las guarda en caché.</td></tr>
+    <tr><td>¿Cómo prendés/apagás capas?</td><td>Cambiando la lista de capas del pedido WMS (una sola imagen por tesela con las prendidas).</td></tr>
+    <tr><td>¿De dónde sale la leyenda?</td><td>De GetLegendGraphic: GeoServer dibuja las clases del SLD de cada capa.</td></tr>
+    <tr><td>¿Cómo consultás una sola capa?</td><td>Selector "Consultar": cambia QUERY_LAYERS (WMS) o typeName (WFS).</td></tr>
+    <tr><td>¿Cómo medís?</td><td>Geodésicamente en el navegador (<code>ol/sphere</code>), no en Mercator.</td></tr>
+    <tr><td>¿Cómo se guarda una obra?</td><td>WFS-T Insert: un XML que va a <code>/wfst</code>; nginx agrega el usuario editor; GeoServer lo inserta en <code>edicion.obras_rn11</code>.</td></tr>
+    <tr><td>¿Y si alguien quiere editar las rutas del IGN?</td><td>No puede: la regla de seguridad solo permite escribir en <code>obras_rn11</code>.</td></tr>
+    <tr><td>¿Por qué 172,37 km?</td><td>RN11 nacional recortada a Chaco, longitud sobre el elipsoide; en POSGAR faja 5 da 172,39.</td></tr>
+    <tr><td>¿Qué significa "excluyentes"?</td><td>Cada localidad cuenta una sola vez, en la franja más cercana.</td></tr>
+    <tr><td>¿Por qué hay localidades sin habitantes?</td><td>El IGN no tiene el dato; se informan como "sin dato" y suman 0.</td></tr>
+    <tr><td>¿Cómo lo ves en el navegador?</td><td>F12 → Network: <code>wms</code> = teselas, <code>ows</code> = WFS, <code>wfst</code> = transacciones.</td></tr>
+  </table>
+  <p class="pie" style="margin-top:6mm">En la sección 12 están las preguntas de "¿cómo hicieron…?", con más detalle.</p>
+</section>
+
+<!-- ======================= 12. COMO LO HICIERON ======================= -->
+<section class="salto">
+  <h2>12. "¿Cómo hicieron…?" — respuestas con detalle</h2>
+  <p>Son las preguntas más probables en la defensa. Cada una tiene <b>la respuesta para decir en voz alta</b>, <b>cómo funciona por dentro</b>, el <b>archivo</b> y <b>cómo mostrarlo</b>.</p>
+
+  <div class="qa"><h4>¿Cómo pusieron la leyenda?</h4>
+  <p class="voz">"La leyenda no la dibujamos nosotros: se la pedimos a GeoServer con <b>WMS GetLegendGraphic</b>. GeoServer lee el estilo SLD de cada capa y dibuja una fila por cada clase (por ejemplo, en la red vial: autopista, ruta nacional, ruta provincial, camino)."</p>
+  <p><b>Por dentro:</b> por cada capa prendida, el visor arma <code>wms?request=GetLegendGraphic&amp;layer=red_vial&amp;format=image/png&amp;legend_options=fontName:Helvetica;fontSize:12;forceLabels:on</code>. Las capas con estilo propio mandan su SLD en el cuerpo del pedido (POST), así la leyenda coincide exactamente con lo que se ve en el mapa. Va en el orden del mapa (lo de arriba primero) y se actualiza sola cuando prendés o apagás capas. En modo oscuro se invierten los colores de la imagen con un filtro CSS. En el modo Simple los nombres de las clases se traducen a palabras de todos los días ("Camino chico" en vez de "Vía secundaria").</p>
+  <p class="donde"><b>Archivos:</b> <code>visor.ts</code> (<code>cargarLeyenda</code>) · <code>componentes/LeyendaGeneral.tsx</code> · <code>estilos.ts</code> (<code>sldDeLeyenda</code>). <b>Mostrarlo:</b> panel Leyenda + F12 → filtro <code>GetLegendGraphic</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo hicieron los estilos (colores, grosores)?</h4>
+  <p class="voz">"Con <b>SLD</b>, el estándar OGC de estilos. Hay dos lugares: los SLD publicados en GeoServer (<code>geoserver/estilos/</code>) y los que manda el visor en cada pedido con <b>SLD_BODY</b>."</p>
+  <p><b>Por dentro:</b> en <code>estilos.ts</code> cada capa importante tiene una lista de reglas: título (lo que dice la leyenda), filtro (por ejemplo <code>tipo = 'Autopista'</code>), símbolo, y desde/hasta qué escala se dibuja. Con eso se genera el XML del SLD. Lo mandamos dentro del pedido para no tocar la configuración de GeoServer de A.2 y poder tener dos estilos (Simple y Pro) sobre la misma capa.</p>
+  <p class="donde"><b>Archivos:</b> <code>web/src/estilos.ts</code> · <code>geoserver/estilos/*.sld</code>.</p></div>
+
+  <div class="qa"><h4>¿Por qué a cierta escala desaparecen cosas? (generalización)</h4>
+  <p class="voz">"Porque dibujar las 118.955 rutas o las 96.000 edificaciones a escala país es ilegible y lento. Dividimos en bandas: <b>país</b> (más de 1:6.000.000), <b>región</b> (hasta 1:2.500.000), <b>provincia</b> (hasta 1:800.000) y <b>local</b>. En cada banda se dibuja lo que corresponde."</p>
+  <p><b>Por dentro:</b> son <code>MinScaleDenominator</code> / <code>MaxScaleDenominator</code> en las reglas del SLD. La consulta por rectángulo usa las <b>mismas reglas</b> como filtro (<code>filtroVisible</code>): solo te devuelve lo que estás viendo dibujado.</p>
+  <p class="donde"><b>Archivo:</b> <code>estilos.ts</code> (<code>ESCALAS</code>, <code>filtroVisible</code>). <b>Mostrarlo:</b> alejá y acercá; la barra de estado del Pro dice la banda.</p></div>
+
+  <div class="qa"><h4>¿Cómo pusieron la escala?</h4>
+  <p class="voz">"Hay dos: la <b>escala gráfica</b> (la barrita con km) es el control <code>ScaleLine</code> de OpenLayers, y la <b>escala numérica</b> 1:N la calculamos nosotros."</p>
+  <p><b>Por dentro:</b> denominador = metros por píxel ÷ 0,00028 (el tamaño de píxel estándar OGC, 0,28 mm). Los metros por píxel se corrigen por latitud con <code>getPointResolution</code>, porque Web Mercator agranda hacia los polos: sin esa corrección, en Chaco (latitud 27°) la escala daría un 12 % mal.</p>
+  <p class="donde"><b>Archivos:</b> <code>componentes/BarraEstado.tsx</code> · <code>visor.ts</code> (<code>denominadorEscala</code>).</p></div>
+
+  <div class="qa"><h4>¿Cómo prenden y apagan capas?</h4>
+  <p class="voz">"Todas las capas de GeoServer van en <b>un solo pedido WMS</b> por tesela, con el parámetro <code>LAYERS</code> = la lista de las prendidas, en orden de dibujo. Prender una capa la agrega a la lista; el mapa se vuelve a pedir."</p>
+  <p><b>Por qué así:</b> 48 capas separadas serían 48 imágenes por tesela; con una, el navegador hace muchos menos pedidos y GeoServer dibuja todo junto (con las etiquetas sin pisarse). Si a una capa le bajás la opacidad, esa sola sale de la imagen combinada a su propia capa WMS (para poder hacerla transparente).</p>
+  <p class="donde"><b>Archivo:</b> <code>visor.ts</code> (<code>actualizarWms</code>, <code>cambiarCapas</code>). <b>Mostrarlo:</b> F12 → un <code>wms</code> → Payload → <code>LAYERS</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo funciona la consulta por punto?</h4>
+  <p class="voz">"Con <b>WMS GetFeatureInfo</b>: le pasamos a GeoServer el mismo mapa que estamos viendo (BBOX, tamaño en píxeles) y el píxel donde hiciste clic (<code>I</code>, <code>J</code>). Devuelve en JSON las entidades de las capas consultadas que están dibujadas ahí, con tolerancia de unos píxeles."</p>
+  <p><b>Detalle:</b> <code>QUERY_LAYERS</code> = las prendidas o la elegida en "Consultar"; <code>FEATURE_COUNT=10</code>. La entidad tocada se resalta con su geometría.</p>
+  <p class="donde"><b>Archivos:</b> <code>visor.ts</code> (<code>urlGetFeatureInfo</code>) · <code>herramientas.ts</code> (<code>consultarPunto</code>).</p></div>
+
+  <div class="qa"><h4>¿Cómo funciona la consulta por rectángulo?</h4>
+  <p class="voz">"Dibujás un rectángulo y por cada capa visible mandamos un <b>WFS GetFeature</b> con un filtro OGC: <b>BBOX</b> (el rectángulo) + las reglas de escala. GeoServer lo traduce a SQL con <code>&amp;&amp;</code> sobre el índice espacial de PostGIS."</p>
+  <p><b>Detalle:</b> trae hasta 50 por capa y GeoServer informa el total real (<code>numberMatched</code>). Si hacés rectángulos seguidos, se descartan las respuestas viejas (cada consulta tiene un "turno"). Para ver todas: el explorador.</p>
+  <p class="donde"><b>Archivo:</b> <code>herramientas.ts</code> (<code>consultarCapaVisible</code>, <code>consultarRectangulo</code>).</p></div>
+
+  <div class="qa"><h4>¿Cómo miden distancias y áreas?</h4>
+  <p class="voz">"Se dibuja con la interacción <code>Draw</code> de OpenLayers y se mide <b>geodésicamente</b> con <code>getLength</code>/<code>getArea</code> de <code>ol/sphere</code>, que calcula sobre la esfera terrestre. No medimos en el plano de Mercator porque en Chaco estira las distancias un 12 % (1 / cos 27°)."</p>
+  <p class="donde"><b>Archivo:</b> <code>herramientas.ts</code>. <b>Mostrarlo:</b> medí entre dos localidades y compará con la herramienta Medir de QGIS (elipsoidal).</p></div>
+
+  <div class="qa"><h4>¿Cómo se guarda una obra nueva?</h4>
+  <p class="voz">"Con <b>WFS-T</b>. El visor arma un XML <code>Transaction</code> con un <code>Insert</code> (la geometría del punto + tipo, prioridad, descripción) usando <code>ol/format/WFS</code> y lo manda a <code>/wfst</code>. nginx le agrega el usuario <code>editor</code> y lo pasa a GeoServer, que lo inserta en <code>edicion.obras_rn11</code>. La respuesta trae el id nuevo."</p>
+  <p><b>Seguridad:</b> la contraseña nunca llega al navegador; las reglas de GeoServer solo dejan escribir en esa capa; y la tabla tiene CHECK para valores válidos. Desde la tabla del Pro también se edita y borra una obra (Update / Delete).</p>
+  <p class="donde"><b>Archivos:</b> <code>obras.ts</code> · <code>componentes/FormObra.tsx</code> · <code>tabla.ts</code> (editar/borrar) · <code>web/nginx.conf</code> (<code>location /wfst</code>). <b>Mostrarlo:</b> F12 → <code>wfst</code> → Payload (el XML) y Response (<code>totalInserted=1</code>).</p></div>
+
+  <div class="qa"><h4>¿Cómo funciona el buscador?</h4>
+  <p class="voz">"Busca acciones, herramientas, capas y lugares en una lista propia, y además entiende preguntas en castellano como <i>'localidades a menos de 10 km de la RN11'</i>, sin usar inteligencia artificial externa: reconoce la intención, la capa, la relación espacial y el lugar, y arma la consulta WFS."</p>
+  <p><b>Detalle:</b> si no entiende, propone frases parecidas; lo que elegís queda aprendido para todo el equipo en la tabla <code>edicion.aprendizaje</code> (se lee por WFS y se escribe por WFS-T).</p>
+  <p class="donde"><b>Archivos:</b> <code>comandos.ts</code> · <code>lenguaje.ts</code> · <code>aprendizaje.ts</code> · <code>componentes/Buscador.tsx</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo pusieron los mapas base (satélite, Argenmap)?</h4>
+  <p class="voz">"Son capas de teselas XYZ/TMS externas debajo de las de GeoServer: <b>Argenmap</b> del IGN, satélite de Esri y OpenStreetMap. 'Papel' es el fondo propio, sin servicios externos (por si no hay internet en la defensa)."</p>
+  <p class="donde"><b>Archivo:</b> <code>mapaBase.ts</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo hicieron el modo oscuro?</h4>
+  <p class="voz">"Los colores de la interfaz son variables CSS que cambian con el tema. Las teselas de GeoServer y las leyendas se invierten con un filtro CSS (<code>invert + hue-rotate</code>): el agua sigue azul, las rutas naranjas y los rótulos pasan a claro. No hace falta otro estilo en GeoServer."</p>
+  <p class="donde"><b>Archivos:</b> <code>estilos.css</code> · <code>tema.ts</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo funciona el tablero de la RN11 ("Ver RN11")?</h4>
+  <p class="voz">"Calcula en vivo la parte B desde el navegador: pide por WFS la RN11 nacional dentro de Chaco, las localidades y los puentes cercanos, y mide las distancias geodésicas en el visor. Da lo mismo que el SQL y QGIS."</p>
+  <p><b>Detalle:</b> pide candidatos con margen y mide exacto en el navegador, porque el filtro <code>DWithin</code> de GeoServer sobre coordenadas en grados es aproximado y dejaba afuera a Puerto Bermejo Nuevo (19,89 km).</p>
+  <p class="donde"><b>Archivos:</b> <code>analisisRuta.ts</code> · <code>componentes/TableroRuta.tsx</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo hicieron el mapa de calor y el comparador?</h4>
+  <p class="voz">"<b>Calor:</b> cuando el mapa se queda quieto, se piden por WFS los puntos visibles y OpenLayers dibuja la mancha con WebGL (las localidades pesadas por habitantes). <b>Comparador:</b> dos juegos de capas WMS, uno a cada lado de una cortina que se arrastra; cada lado se recorta antes de dibujarse."</p>
+  <p class="donde"><b>Archivos:</b> <code>calor.ts</code>, <code>capaCalor.ts</code> · <code>comparador.ts</code>, <code>componentes/Comparador.tsx</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo se imprime / exporta a PDF?</h4>
+  <p class="voz">"Todo en el navegador con <b>jsPDF</b>: una hoja A4 con título, el mapa (en alta resolución), grilla de coordenadas, norte, escala gráfica y numérica, la leyenda (GetLegendGraphic al doble de resolución), fuente y autores. Si hay una consulta abierta, agrega páginas con la tabla."</p>
+  <p class="donde"><b>Archivos:</b> <code>exportar/pdf.ts</code> · <code>exportar/Imprimir.tsx</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo se muestran las coordenadas?</h4>
+  <p class="voz">"El mapa trabaja en EPSG:3857; al mover el mouse convertimos con <code>toLonLat</code> a grados (EPSG:4326) y las mostramos en la barra de estado. En el Pro hay un panel para ir a una coordenada y ver también POSGAR."</p>
+  <p class="donde"><b>Archivos:</b> <code>BarraEstado.tsx</code> · <code>coordenadas.ts</code> · <code>componentes/pro/paneles/Coordenadas.tsx</code>.</p></div>
+
+  <div class="qa"><h4>¿Cómo se ve la tabla de atributos de una capa?</h4>
+  <p class="voz">"Con <b>DescribeFeatureType</b> sabemos qué columnas tiene la capa y de qué tipo; después pedimos las filas por <b>WFS GetFeature</b>, de a páginas, con filtros y orden que resuelve GeoServer."</p>
+  <p class="donde"><b>Archivos:</b> <code>tabla.ts</code> · <code>componentes/pro/TablaDatos.tsx</code> · <code>explorador.ts</code>.</p></div>
+
+  <div class="qa"><h4>¿Por qué dos modos (Simple y Pro)?</h4>
+  <p class="voz">"Porque el visor lo puede usar alguien del Ministerio sin saber SIG (Simple: palabras comunes, botones grandes) o un técnico (Pro: vocabulario OGC, SRC, escala, la tabla). Las funciones son las mismas; cambian las palabras y la presentación."</p></div>
+
+  <div class="qa"><h4>¿Cómo cargaron las capas en GeoServer sin hacerlo a mano?</h4>
+  <p class="voz">"Con la <b>API REST</b> de GeoServer desde <code>publicar.py</code>: crea el workspace, los almacenes PostGIS, publica cada tabla como capa (<code>featuretypes</code>), sube los SLD, crea el usuario editor y las reglas de seguridad. Se puede correr de nuevo y deja todo igual."</p>
+  <p class="donde"><b>Archivo:</b> <code>geoserver/publicar.py</code>.</p></div>
+
+  <div class="qa"><h4>¿Qué pasa si se cae algo en la demo?</h4>
+  <p class="voz">"Si se cae GeoServer, el visor avisa 'El servidor de mapas (GeoServer) no está respondiendo' (nginx corta a los 4 s; el visor a los 20 s como mucho). Se vuelve con <code>docker compose up -d</code> y el visor sigue sin recargar. Si no hay internet, solo dejan de andar los mapas base externos: con 'Papel' todo funciona igual."</p></div>
+  <p class="pie" style="margin-top:4mm">Archivos clave: <code>compose.yaml</code> · <code>scripts/cargar.sh</code> · <code>sql/</code> · <code>geoserver/publicar.py</code> · <code>web/nginx.conf</code> · <code>web/src/visor.ts</code> · <code>web/src/herramientas.ts</code> · <code>web/src/explorador.ts</code> · <code>web/src/navegacion.ts</code> · <code>web/src/obras.ts</code> · <code>analysis/*.sql</code> · <code>docs/explicacion/qgis/</code>.</p>
+</section>
+</body>
+</html>

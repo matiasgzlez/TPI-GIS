@@ -2,29 +2,41 @@ import GeoJSON from 'ol/format/GeoJSON';
 import { toLonLat } from 'ol/proj';
 import { getCenter } from 'ol/extent';
 import { URL_WFS, WORKSPACE } from './config';
-import { gmlLineas, gmlPoligonos, pedir, provincia, trazaRn11 } from './analisisRn11';
+import { normalizar } from './comandos';
+import { gmlLineas, gmlPoligonos, pedir, provincia, trazaRn11 } from './analisisRuta';
 import { distanciaALineas, type Linea, type LonLat, type Poligono } from './geodesia';
 import { armarResultado, mostrar, type Consulta } from './herramientas';
-import { describir, geometriaDeCapa, type Interpretacion, type Lugar } from './lenguaje';
+import { describir, geometriaDeCapa, valoresDeTipo, type Interpretacion, type Lugar } from './lenguaje';
 import type { Visor } from './visor';
 
 const MAXIMO = 1000;
+
+// "lagunas": las de tipo intermitente o perenne (un Or si son varios valores).
+function filtroDeTipo(valores: string[], campo = 'tipo') {
+  const igual = (v: string) => `<fes:PropertyIsEqualTo><fes:ValueReference>${campo}</fes:ValueReference><fes:Literal>${v.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</fes:Literal></fes:PropertyIsEqualTo>`;
+  return valores.length > 1 ? `<fes:Or>${valores.map(igual).join('')}</fes:Or>` : valores.length ? igual(valores[0]) : '';
+}
 
 // El lugar como geometría: la traza o una localidad (líneas, para medir distancias) o una provincia.
 async function geometriaDe(lugar: Lugar): Promise<{ lineas?: Linea[]; poligonos?: Poligono[]; punto?: LonLat; recorte?: Poligono[]; nombre: string }> {
   // La RN11 se analiza en Chaco, como en la parte B: los resultados se recortan a la provincia.
   if (lugar.tipo === 'rn11') {
-    const { lineas, chaco } = await trazaRn11();
-    return { lineas, recorte: chaco, nombre: 'la RN11' };
+    const { lineas, recorte } = await trazaRn11();
+    return { lineas, recorte, nombre: 'la RN11' };
   }
   if (lugar.tipo === 'provincia') return { poligonos: await provincia(lugar.nombre), nombre: lugar.nombre };
-  const filtro = encodeURIComponent(`nombre ILIKE '${lugar.nombre.replaceAll("'", "''")}'`);
-  let datos = await pedir(`${URL_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:localidades&outputFormat=application/json&srsName=CRS:84&count=1&sortBy=canthab+D&propertyName=geom,nombre&CQL_FILTER=${filtro}`);
-  if (!datos.features.length) {
-    const parecido = encodeURIComponent(`nombre ILIKE '%${lugar.nombre.replaceAll("'", "''")}%'`);
-    datos = await pedir(`${URL_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:localidades&outputFormat=application/json&srsName=CRS:84&count=1&sortBy=canthab+D&propertyName=geom,nombre&CQL_FILTER=${parecido}`);
+  // Lo escrito llega sin tildes ("saenz pena"); en la base están ("Sáenz Peña"): cada vocal y la n van
+  // como comodín de una letra.
+  const patron = normalizar(lugar.nombre).replaceAll("'", "''").replace(/[aeioun]/g, '_');
+  // El visor es del Chaco: primero se busca ahí ("sáenz peña" es Presidencia Roque Sáenz Peña, no el barrio
+  // de Tres de Febrero), el nombre exacto y después parecido; si no, en todo el país.
+  const buscarLocalidad = (filtro: string) => pedir(`${URL_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:localidades&outputFormat=application/json&srsName=CRS:84&count=1&sortBy=canthab+D&propertyName=geom,nombre&CQL_FILTER=${encodeURIComponent(filtro)}`);
+  const enChaco = "provincia ILIKE 'chaco' AND ";
+  let encontrada;
+  for (const filtro of [`${enChaco}nombre ILIKE '${patron}'`, `${enChaco}nombre ILIKE '%${patron}%'`, `nombre ILIKE '${patron}'`, `nombre ILIKE '%${patron}%'`]) {
+    encontrada = (await buscarLocalidad(filtro)).features[0];
+    if (encontrada) break;
   }
-  const encontrada = datos.features[0];
   if (!encontrada) throw new Error(`No encontré la localidad "${lugar.nombre}".`);
   const p = encontrada.geometry.coordinates as LonLat;
   return { lineas: [[p, p]], punto: p, nombre: String(encontrada.properties.nombre) };
@@ -42,16 +54,21 @@ export async function ejecutar(visor: Visor, i: Interpretacion): Promise<Consult
       ? `<fes:Intersects><fes:ValueReference>geom</fes:ValueReference>${gmlPoligonos(lugar.poligonos)}</fes:Intersects>`
       : `<fes:DWithin><fes:ValueReference>geom</fes:ValueReference>${referencia}<fes:Distance uom="m">${i.relacion.hasta + margen}</fes:Distance></fes:DWithin>`,
     lugar.recorte ? `<fes:Intersects><fes:ValueReference>geom</fes:ValueReference>${gmlPoligonos(lugar.recorte)}</fes:Intersects>` : '',
+    // "cerros": solo las alturas topográficas de ese tipo.
+    filtroDeTipo(valoresDeTipo(i.tipo), i.campo),
   ].filter(Boolean);
   const filtro = condiciones.length > 1 ? `<fes:And>${condiciones.join('')}</fes:And>` : condiciones[0];
   const cuerpo = `<wfs:GetFeature service="WFS" version="2.0.0" outputFormat="application/json" count="${MAXIMO}"
     xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2">
     <wfs:Query typeNames="${WORKSPACE}:${i.capa}" srsName="EPSG:3857"><fes:Filter>${filtro}</fes:Filter></wfs:Query></wfs:GetFeature>`;
-  const datos = await pedir(URL_WFS, cuerpo) as unknown as { features: { id: string; properties: Record<string, unknown> }[] };
+  const datos = await pedir(URL_WFS, cuerpo) as unknown as { features: { id: string; properties: Record<string, unknown> }[]; numberMatched?: number };
 
   // Distancia exacta (geodésica) al lugar, para los puntos; las líneas y polígonos quedan con el
   // filtro de GeoServer, que alcanza a esa escala.
   let features = datos.features;
+  // Más de MAXIMO: se muestran las primeras y el total es el que informa GeoServer (numberMatched), así el
+  // panel dice "1.000 de 87.419" en vez de dar 1.000 como si fuera todo.
+  let total = Math.max(datos.numberMatched ?? 0, features.length);
   if (lugar.lineas && geometriaDeCapa(i.capa) === 'punto') {
     const ol = new GeoJSON().readFeatures(datos, { dataProjection: 'EPSG:3857' });
     features = features
@@ -62,7 +79,9 @@ export async function ejecutar(visor: Visor, i: Interpretacion): Promise<Consult
       .filter(f => f.d >= i.relacion.desde && f.d <= i.relacion.hasta)
       .sort((a, b) => a.d - b.d)
       .map(({ d: _d, ...f }) => f);
+    // La franja exacta se filtra acá: el total es lo que quedó (numberMatched cuenta también lo de afuera).
+    total = features.length;
   }
-  const resultado = armarResultado(i.capa, features.length, { type: 'FeatureCollection', features } as never);
+  const resultado = armarResultado(i.capa, total, { type: 'FeatureCollection', features } as never);
   return { origen: 'lenguaje', titulo: describir(i), capas: mostrar(visor, resultado.total ? [resultado] : []) };
 }

@@ -97,7 +97,7 @@ export interface Avisos {
   nuevaObra: (punto: Point) => void;
 }
 
-const LIMITE_POR_CAPA = 50;
+const LIMITE_POR_CAPA = 500;
 
 // Activa la herramienta y devuelve la función que la desactiva (la usa el useEffect de App).
 export function activarHerramienta(visor: Visor, modo: Modo, avisos: Avisos): () => void {
@@ -300,7 +300,9 @@ async function consultarRectangulo(visor: Visor, extension: number[]): Promise<C
     const zona = parte(capa);
     return zona ? consultarCapaVisible(visor, capa, zona, pedidos) : null;
   }));
-  return { origen: 'rectangulo', capas: mostrar(visor, resultados.filter((r): r is ResultadoCapa => !!r && r.total > 0)), pedidos, soloCapa: elegida ?? undefined };
+  // Sin resaltado: con muchas entidades el contorno tapaba el mapa. Los resultados quedan en el panel.
+  mostrar(visor, []);
+  return { origen: 'rectangulo', capas: resultados.filter((r): r is ResultadoCapa => !!r && r.total > 0), pedidos, soloCapa: elegida ?? undefined };
 }
 
 // Una capa dentro de una extensión (la vista actual): lo usan las consultas predichas.

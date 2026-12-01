@@ -17,7 +17,8 @@ import PanelTemas from './componentes/simple/PanelTemas';
 import NotchAjustes from './componentes/simple/NotchAjustes';
 import NotchTemas from './componentes/simple/NotchTemas';
 import Riel, { type Cajon } from './componentes/pro/Riel';
-import Chips, { AyudaTecnica } from './componentes/pro/Chips';
+import Chips from './componentes/pro/Chips';
+import { AyudaTecnica } from './componentes/pro/Tecnico';
 import EstadoTecnico from './componentes/pro/EstadoTecnico';
 import LeyendaGeneral from './componentes/LeyendaGeneral';
 import { InterfazContexto, useInterfaz, hayDialogoModal, escribiendoEn, tituloSimple } from './interfaz';
@@ -34,7 +35,7 @@ import { analizarRuta, mismaRuta, provinciaEn, RN11, trazaRuta, type AnalisisRut
 import { aprender } from './aprendizaje';
 import { usePrediccion } from './prediccion';
 import { claveDe, type Interpretacion } from './lenguaje';
-import { guardarObra, type DatosObra } from './obras';
+import { DISTANCIA_MAXIMA_OBRA, distanciaARn11, guardarObra, type DatosObra } from './obras';
 import { useTema } from './tema';
 import { usePreferencias, type Preferencias } from './preferencias';
 import type { Interfaz } from './interfaz';
@@ -60,14 +61,9 @@ const TablaDatos = lazy(() => import('./componentes/pro/TablaDatos'));
 const Comparador = lazy(() => import('./componentes/Comparador'));
 // "Ver todo": el explorador de resultados (todas las entidades de una consulta, paginadas por WFS).
 const Explorador = lazy(() => import('./componentes/Explorador'));
-// Paneles del cajón del profesional (Análisis, Datos, Navegación y Base de datos): se cargan al abrirlos.
-const PanelSeleccion = lazy(() => import('./componentes/pro/paneles/Seleccion'));
-const PanelEstadisticas = lazy(() => import('./componentes/pro/paneles/Estadisticas'));
+// Paneles del cajón del profesional (Datos): se cargan al abrirlos.
 const PanelObras = lazy(() => import('./componentes/pro/paneles/Obras'));
-const PanelServicios = lazy(() => import('./componentes/pro/paneles/Servicios'));
 const PanelMapasBase = lazy(() => import('./componentes/pro/paneles/MapasBase'));
-const PanelCoordenadas = lazy(() => import('./componentes/pro/paneles/Coordenadas'));
-const PanelVistas = lazy(() => import('./componentes/pro/paneles/Vistas'));
 const PanelCatalogo = lazy(() => import('./componentes/pro/paneles/Catalogo'));
 import { aplicarVista, vistaDelEnlace } from './vistas';
 const ENLACE_INICIAL = vistaDelEnlace();
@@ -112,8 +108,8 @@ function useMedia(consultaCss: string) {
 const useCelular = () => useMedia('(max-width: 1023px)');
 
 const TITULOS_CAJON: Record<Cajon, string> = {
-  capas: 'Capas', leyenda: 'Leyenda', seleccion: 'Selección espacial', estadisticas: 'Estadísticas', obras: 'Obras RN11',
-  servicios: 'Servicios y descargas', 'mapas-base': 'Mapas base', coordenada: 'Ir a coordenada', vistas: 'Vistas guardadas', catalogo: 'Base de datos',
+  capas: 'Capas', leyenda: 'Leyenda', obras: 'Obras RN11',
+  'mapas-base': 'Mapas base',
 };
 
 // La ruta nacional del tablero: la RN11 en Chaco desde el botón, o cualquier otra con doble clic.
@@ -156,6 +152,8 @@ export default function App() {
   // corre el borde de abajo al encuadre del mapa y sube los botones de zoom.
   const [tabla, setTabla] = useState<{ capa: string; amplia: boolean } | null>(null);
   const [altoTabla, setAltoTabla] = useState(0);
+  // La base de datos (las tablas de PostGIS), en un modal de pantalla completa.
+  const [catalogo, setCatalogo] = useState(false);
   const ultimaTabla = useRef<string | null>(null);
   const [recargaObras, setRecargaObras] = useState(0);
   // Comparador (T6): la cortina que divide el mapa en dos juegos de capas.
@@ -258,6 +256,19 @@ export default function App() {
   const interfazActual = useRef(interfaz);
   interfazActual.current = interfaz;
   const elegirRutaEn = useRef<(numero: string, coordenada: number[]) => void>(() => {});
+  const rutaActiva = useRef(ruta.activa);
+  rutaActiva.current = ruta.activa;
+  // Agregando una obra: la traza de la RN11 se resalta para saber dónde tocar (todas las rutas son
+  // naranjas). Al salir se apaga, salvo que el tablero de una ruta la esté mostrando.
+  useEffect(() => {
+    if (!visor || modo !== 'alta' || ruta.activa) return;
+    let vigente = true;
+    trazaRuta(RN11).then(traza => { if (vigente) dibujarRuta(visor, RN11, traza); }).catch(() => {});
+    return () => {
+      vigente = false;
+      if (!rutaActiva.current) visor.ruta.setVisible(false);
+    };
+  }, [visor, modo, ruta.activa]);
   useEffect(() => {
     if (!visor) return;
     let bajoCursor: RutaBajoCursor | null = null;
@@ -297,7 +308,20 @@ export default function App() {
       },
       error: mensaje => setResultados({ tipo: 'error', mensaje }),
       medicion: medicion => setResultados(medicion ? { tipo: 'medicion', medicion } : null),
-      nuevaObra: setObra,
+      nuevaObra: async punto => {
+        try {
+          const metros = await distanciaARn11(punto);
+          if (metros <= DISTANCIA_MAXIMA_OBRA) return setObra(punto);
+          visor.dibujo.clear();
+          const km = (metros / 1000).toLocaleString('es-AR', { maximumFractionDigits: metros < 100_000 ? 1 : 0 });
+          const simpleAhora = interfazActual.current === 'simple';
+          toast.warning(simpleAhora ? 'Ese lugar está lejos de la ruta 11' : 'Fuera del área de la RN11',
+            { description: simpleAhora ? `Estás a ${km} km. Tocá sobre la ruta 11, en el Chaco.` : `El punto está a ${km} km de la traza en Chaco; el máximo es 2 km.`, timeout: 6000 });
+        } catch (error) {
+          visor.dibujo.clear();
+          toast.danger('No se pudo ubicar la RN11', { description: resumirError(error) });
+        }
+      },
     });
   }, [visor, modo]);
 
@@ -344,6 +368,8 @@ export default function App() {
       // Con la bienvenida, la guía o la Configuración abiertas (modales), los atajos no actúan sobre el visor de atrás.
       if (modal || configuracion || hayDialogoModal()) return;
       const escribiendo = escribiendoEn(e.target);
+      // La tabla agrandada (en pantalla completa): Esc la vuelve a su tamaño, aunque se esté escribiendo en su buscador.
+      if (e.key === 'Escape' && tabla?.amplia) { setTabla(t => t && { ...t, amplia: false }); return; }
       if (e.key === 'Escape' && !escribiendo) {
         // Con la cortina del comparador abierta, Esc cierra primero lo de adelante (la herramienta, los
         // resultados) y, cuando no queda nada, la cortina.
@@ -368,6 +394,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', alPresionar);
   });
 
+  const cerrarCatalogo = useCallback(() => setCatalogo(false), []);
   function abrirTabla(capa: string) {
     ultimaTabla.current = capa;
     setTabla(t => ({ capa, amplia: t?.amplia ?? false }));
@@ -723,7 +750,7 @@ export default function App() {
         <InterfazContexto.Provider value={interfaz}>
         <MotionConfig reducedMotion={preferencias.movimientoReducido ? 'always' : 'user'}>
         {/* El profesional de escritorio lleva los paneles negros del simple: adentro rige siempre el tema oscuro. */}
-        <div className={interfaz === 'pro' && !celular ? 'interfaz dark' : 'interfaz'} data-interfaz={interfaz} inert={modal}>
+        <div className={interfaz === 'pro' ? 'interfaz dark' : 'interfaz'} data-interfaz={interfaz} inert={modal}>
           {/* Mapa de calor (T3): si una mancha necesita acercarse o no se pudo traer, se avisa sobre el mapa. */}
           {visor && (
             <div className="pointer-events-none absolute inset-x-0 top-[92px] z-20 flex justify-center px-4 max-lg:top-[150px]">
@@ -857,7 +884,7 @@ export default function App() {
           ) : !celular ? (
             <>
               {/* Pro, como un mapa web: el riel de la izquierda (y su cajón de Capas o Leyenda), el buscador
-                  arriba con lo consultado debajo, las herramientas como chips, el minimapa abajo a la izquierda,
+                  arriba con lo consultado debajo, las herramientas como chips (y en el riel), el minimapa abajo a la izquierda,
                   el zoom abajo a la derecha y la barra de estado de punta a punta. --izq: hasta dónde llega lo
                   de la izquierda (el riel y el cajón abierto); --abajo: el borde de abajo libre (sobre la barra
                   de estado y, si está abierta, la tabla). */}
@@ -866,12 +893,16 @@ export default function App() {
                   estilo={retraso(40)}
                   abierta={rielAbierto}
                   onAbierta={setRielAbierto}
+                  modo={modo}
+                  onModo={setModo}
                   ruta={!!ruta.activa}
                   onRuta={() => mostrarRuta(RN11, true)}
                   cajon={cajon}
                   onCajon={setCajon}
                   tabla={!!tabla}
                   onTabla={alternarTabla}
+                  catalogo={catalogo}
+                  onCatalogo={() => setCatalogo(c => !c)}
                   comparar={comparar}
                   onComparar={alternarComparar}
                   onImprimir={() => setExportar(e => !e)}
@@ -908,18 +939,12 @@ export default function App() {
                   </section>
                 )}
                 <Suspense fallback={null}>
-                  {cajon === 'seleccion' && <PanelSeleccion onPreguntar={preguntar} />}
-                  {cajon === 'estadisticas' && <PanelEstadisticas visor={visor} />}
                   {cajon === 'obras' && <PanelObras visor={visor} recarga={recargaObras} onConsulta={consulta => { setTablero(null); setResultados({ tipo: 'consulta', consulta }); }} onTabla={() => abrirTabla('obras_rn11')} onNueva={() => setModo('alta')} />}
-                  {cajon === 'servicios' && <PanelServicios visor={visor} />}
                   {cajon === 'mapas-base' && <PanelMapasBase visor={visor} />}
-                  {cajon === 'coordenada' && <PanelCoordenadas visor={visor} />}
-                  {cajon === 'vistas' && <PanelVistas visor={visor} />}
-                  {cajon === 'catalogo' && <PanelCatalogo onTabla={abrirTabla} />}
                 </Suspense>
               </aside>
 
-              {/* Arriba: el buscador (una tarjeta, como la de un mapa web), los chips y el interruptor de modo. */}
+              {/* Arriba: el buscador (una tarjeta, como la de un mapa web), los chips de las herramientas y el interruptor de modo. */}
               <header className="encabezado-pro pointer-events-none absolute left-[calc(var(--izq)+16px)] right-4 top-3 z-20 flex items-start gap-3">
                 <div className="buscador-pro entra pointer-events-auto w-[var(--ancho-columna)] shrink-0" style={retraso(100)}>
                   <Buscador capaPrendida={nombre => visor.visibles.has(nombre)} enVista={enVista} onElegir={elegir} />
@@ -965,14 +990,41 @@ export default function App() {
                 )}
               </AnimatePresence>
 
-              {/* La tabla de datos: un cajón abajo, entre lo de la izquierda y el zoom, sobre la barra de estado. */}
+              {/* Las tablas de PostGIS: un modal de pantalla completa. "Ver los registros" abre la tabla de atributos,
+                  también en pantalla completa. */}
+              <AnimatePresence>
+                {catalogo && (
+                  <Suspense fallback={null}>
+                    <PanelCatalogo onCerrar={cerrarCatalogo} onTabla={capa => { setCatalogo(false); ultimaTabla.current = capa; setTabla({ capa, amplia: true }); }} />
+                  </Suspense>
+                )}
+              </AnimatePresence>
+
+              {/* La tabla de datos: un cajón abajo, entre lo de la izquierda y el zoom, sobre la barra de estado.
+                  Agrandada, ocupa toda la pantalla como un modal, sobre un fondo que oscurece el mapa (clic afuera o
+                  Esc la vuelven a su tamaño). */}
+              <AnimatePresence>
+                {tabla?.amplia && (
+                  <motion.div
+                    key="fondo-tabla"
+                    aria-hidden="true"
+                    onClick={() => setTabla(t => t && { ...t, amplia: false })}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="pointer-events-auto absolute inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
+                  />
+                )}
+              </AnimatePresence>
               <AnimatePresence>
                 {tabla && (
                   <motion.div
                     key="tabla"
                     ref={el => {
                       if (!el) return;
-                      const medir = () => setAltoTabla(el.offsetHeight);
+                      // Agrandada no corre nada del mapa: va por encima de todo.
+                      const medir = () => setAltoTabla(el.dataset.amplia ? 0 : el.offsetHeight);
                       const o = new ResizeObserver(medir);
                       o.observe(el);
                       medir();
@@ -982,11 +1034,17 @@ export default function App() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 28 }}
                     transition={RESORTE_PANEL}
-                    className="pointer-events-auto absolute bottom-[calc(var(--alto-estado)+16px)] left-[calc(var(--izq)+16px)] right-[84px] z-10 flex flex-col"
-                    style={{ transition: 'height .45s var(--ios), left .45s var(--ios)',
-                      // Con la animación de distancia abierta, la tabla no sube más allá de su panel y deja 200 px de mapa
-                      // (para el zoom y el comparador): --fondo-franja lo pone el panel (CrecerFranja).
-                      height: `min(${tabla.amplia ? 'calc((100% - 164px) * 0.68)' : 'max(calc((100% - 164px) * 0.42), min(320px, calc(100% - 300px)))'}, calc(100% - 268px - var(--fondo-franja, 0px) - var(--reserva-comparador, 0px)))` }}
+                    data-amplia={tabla.amplia || undefined}
+                    role={tabla.amplia ? 'dialog' : undefined}
+                    aria-label={tabla.amplia ? 'Tabla de atributos' : undefined}
+                    className={`pointer-events-auto absolute flex flex-col ${tabla.amplia ? 'z-50' : 'z-10'}`}
+                    style={tabla.amplia
+                      ? { transition: 'height .45s var(--ios), left .45s var(--ios), right .45s var(--ios), bottom .45s var(--ios)', left: 24, right: 24, bottom: 24, height: 'calc(100% - 48px)' }
+                      : { transition: 'height .45s var(--ios), left .45s var(--ios), right .45s var(--ios), bottom .45s var(--ios)',
+                        left: 'calc(var(--izq) + 16px)', right: 84, bottom: 'calc(var(--alto-estado) + 16px)',
+                        // Con la animación de distancia abierta, la tabla no sube más allá de su panel y deja 200 px de mapa
+                        // (para el zoom y el comparador): --fondo-franja lo pone el panel (CrecerFranja).
+                        height: 'min(max(calc((100% - 164px) * 0.42), min(320px, calc(100% - 300px))), calc(100% - 268px - var(--fondo-franja, 0px) - var(--reserva-comparador, 0px)))' }}
                   >
                     <Suspense fallback={<div className="panel h-full" />}>
                       <TablaDatos

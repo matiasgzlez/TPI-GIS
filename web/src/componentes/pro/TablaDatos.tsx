@@ -226,7 +226,7 @@ export default function TablaDatos({ visor, capa, onCapa, amplia, onAmplia, onCe
             );
           })}
         </div>
-        <button type="button" onClick={() => onAmplia(!amplia)} aria-label={amplia ? 'Achicar la tabla' : 'Agrandar la tabla'} title={amplia ? 'Achicar' : 'Agrandar'}
+        <button type="button" onClick={() => onAmplia(!amplia)} aria-label={amplia ? 'Achicar la tabla (Esc)' : 'Ver la tabla en pantalla completa'} title={amplia ? 'Achicar (Esc)' : 'Pantalla completa'}
           className="grid size-9 shrink-0 place-items-center rounded-lg text-[var(--tinta-2)] hover:bg-[var(--superficie-2)] hover:text-[var(--tinta)] focus-visible:outline-2">
           {amplia ? <ArrowsInSimple size={17} weight="bold" /> : <ArrowsOutSimple size={17} weight="bold" />}
         </button>
@@ -304,7 +304,7 @@ export default function TablaDatos({ visor, capa, onCapa, amplia, onAmplia, onCe
                   keyboardNavigationBehavior="arrow"
                   sortDescriptor={orden ? { column: orden.columna, direction: orden.descendente ? 'descending' : 'ascending' } : undefined}
                   onSortChange={d => setOrden({ columna: String(d.column), descendente: d.direction === 'descending' })}
-                  onRowAction={k => { irA(String(k)); if (editable) { setEditando(String(k)); if (!amplia) onAmplia(true); } }}
+                  onRowAction={k => { irA(String(k)); if (editable) { setEditando(String(k)); if (!amplia) onAmplia(true); } else if (amplia) onAmplia(false); }}
                   className="min-w-full text-[13px]"
                 >
                   <Table.Header className="sticky top-0 z-[1] bg-[var(--superficie)]">

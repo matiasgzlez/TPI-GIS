@@ -1,5 +1,6 @@
 import { transformExtent } from 'ol/proj';
 import { GRUPOS } from './config';
+import { TIPOS } from './tipos';
 import { PROVINCIAS, tituloProvincia } from './provincias';
 import { capaSimple, HERRAMIENTAS_SIMPLES, sinSiglas, TEMATICAS } from './interfaz';
 import { HERRAMIENTAS, type Modo } from './herramientas';
@@ -51,28 +52,59 @@ const HERRAMIENTAS_SUGERIDAS: Sugerencia[] = (Object.keys(HERRAMIENTAS) as Modo[
 
 // Cómo se le dice a cada capa en la calle: "ríos" encuentra Cursos de agua.
 export const SINONIMOS: Record<string, string> = {
-  curso_de_agua_hid: 'rio rios arroyo arroyos riacho agua',
-  espejo_de_agua_hid: 'laguna lagunas lago lagos bañado estero agua',
-  red_vial: 'ruta rutas camino caminos calle autopista',
-  vias_secundarias: 'calle calles camino caminos',
+  curso_de_agua_hid: 'rio rios arroyo arroyos riacho riachos riachuelo riachuelos agua',
+  espejo_de_agua_hid: 'espejo espejos agua',
+  isla: 'isla islas islote islotes',
+  infraestructura_hidro: 'embalse embalses',
+  muro_embalse: 'muro muros paredon',
+  red_vial: 'ruta rutas camino caminos calle',
+  vias_secundarias: 'huella huellas picada picadas',
   puente_red_vial_puntos: 'puente puentes',
-  red_ferroviaria: 'tren trenes ferrocarril via vias',
-  localidades: 'ciudad ciudades pueblo pueblos localidad',
+  salvado_de_obstaculo: 'cruce cruces',
+  senalizaciones: 'senalizacion',
+  marcas_y_senales: 'marca marcas',
+  red_ferroviaria: 'tren trenes ferrocarril ferrocarriles via vias ferroviaria',
+  edificios_ferroviarios: 'ferroviario ferroviarios',
+  localidades: 'ciudad ciudades pueblo pueblos localidad parajes',
+  ejido: 'ejido ejidos',
   provincias: 'provincia limite',
-  curvas_de_nivel: 'altura relieve topografia',
-  edif_educacion: 'escuela escuelas colegio universidad',
-  edificio_de_salud_ips: 'hospital hospitales salita clinica',
-  edificio_de_seguridad_ips: 'policia comisaria bomberos',
-  infraestructura_aeroportuaria_punto: 'aeropuerto aerodromo avion',
-  obras_rn11: 'obra obras mantenimiento rn11 bacheo',
+  pais_lim: 'pais paises limitrofes',
+  curvas_de_nivel: 'relieve topografia',
+  puntos_de_alturas_topograficas: 'altura alturas montana montanas',
+  puntos_del_terreno: 'cota cotas acotado acotados',
+  edif_educacion: 'escuela escuelas colegio colegios',
+  edificio_de_salud_ips: 'hospital hospitales salita salitas clinica clinicas sanatorio sanatorios dispensario dispensarios posta postas',
+  edificio_de_seguridad_ips: 'seguridad',
+  edificio_publico_ips: 'publico publicos',
+  edif_religiosos: 'iglesia iglesias templo templos capilla capillas parroquia parroquias',
+  edif_depor_y_esparcimiento: 'deporte deportes esparcimiento',
+  edif_construcciones_turisticas: 'turismo turistico turisticos',
+  otras_edificaciones: 'edificaciones',
+  infraestructura_aeroportuaria_punto: 'avion aviones',
+  estructuras_portuarias: 'puerto puertos',
+  obra_portuaria: 'darsena darsenas',
+  complejo_de_energia_ene: 'energia',
+  lineas_de_conduccion_ene: 'ducto ductos',
+  obra_de_comunicacion: 'comunicacion comunicaciones',
+  actividades_economicas: 'economia',
+  actividades_agropecuarias: 'agropecuario agropecuarios',
+  veg_arborea: 'arbol arboles',
+  veg_arbustiva: 'arbusto arbustos',
+  veg_cultivos: 'cultivo cultivos',
+  veg_hidrofila: 'humedal humedales',
+  obras_rn11: 'obra obras mantenimiento rn11',
 };
+
+// La sugerencia de una capa por su nombre técnico (el buscador pone primero la que entiende la pregunta).
+export const sugerenciaDeCapa = (nombre: string) => CAPAS_SUGERIDAS.find(s => s.id === `capa:${nombre}`);
 
 const CAPAS_SUGERIDAS: Sugerencia[] = GRUPOS.flatMap(g => g.capas.map(c => ({
   id: `capa:${c.nombre}`,
   tipo: 'capa' as const,
   titulo: c.titulo,
   detalle: g.titulo,
-  terminos: `${g.titulo} ${c.nombre.replaceAll('_', ' ')} capa ${SINONIMOS[c.nombre] ?? ''}`,
+  // Con los tipos que trae la capa: "pajonal" encuentra Hidrófila; "glaciar", Suelo congelado.
+  terminos: `${g.titulo} ${c.nombre.replaceAll('_', ' ')} capa ${SINONIMOS[c.nombre] ?? ''} ${(TIPOS[c.nombre] ?? []).join(' ')}`,
 })));
 
 const RESISTENCIA: Sugerencia = {
@@ -117,7 +149,10 @@ export function buscar(texto: string): { acciones: Sugerencia[]; capas: Sugerenc
   const puntuar = (s: Sugerencia) => {
     const titulo = normalizar(s.titulo);
     const resto = `${normalizar(s.detalle)} ${normalizar(s.terminos ?? '')}`;
-    if (!palabras.every(p => titulo.includes(p) || resto.includes(p))) return 0;
+    // En singular también: "autopistas" encuentra el tipo "Autopista…", "nieves" el de "Nieve…".
+    const alInicio = (lugar: string, p: string) => new RegExp(`(^|[\\s,.(-])${p}`).test(lugar);
+    const esta = (lugar: string, p: string) => lugar.includes(p) || (p.length > 4 && (alInicio(lugar, p.replace(/es$/, '')) || alInicio(lugar, p.replace(/s$/, ''))));
+    if (!palabras.every(p => esta(titulo, p) || esta(resto, p))) return 0;
     return palabras.reduce((total, p) => total
       + (alComienzo(titulo, p) ? 6 : alComienzo(resto, p) ? 4 : 1), titulo.startsWith(palabras[0]) ? 2 : 0);
   };

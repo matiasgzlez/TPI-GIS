@@ -84,7 +84,7 @@ export const TEMATICAS: Tematica[] = [
       { nombre: 'infraestructura_aeroportuaria_punto', titulo: 'Aeropuertos', frase: 'Donde aterrizan los aviones' },
       { nombre: 'estructuras_portuarias', titulo: 'Puertos', frase: 'Donde llegan los barcos' },
       { nombre: 'obra_portuaria', titulo: 'Muelles', frase: 'Obras para que atraquen los barcos' },
-      { nombre: 'salvado_de_obstaculo', titulo: 'Pasos y alcantarillas', frase: 'Donde el camino pasa por arriba de algo' },
+      { nombre: 'salvado_de_obstaculo', titulo: 'Vados y balsas', frase: 'Donde el camino cruza el agua' },
       { nombre: 'marcas_y_senales', titulo: 'Mojones', frase: 'Marcas que indican lugares del camino' },
       { nombre: 'senalizaciones', titulo: 'Señales', frase: 'Carteles y señales' },
     ],
@@ -105,10 +105,10 @@ export const TEMATICAS: Tematica[] = [
     capas: [
       { nombre: 'edif_educacion', titulo: 'Escuelas', frase: 'Escuelas, colegios y universidades' },
       { nombre: 'edificio_de_salud_ips', titulo: 'Hospitales', frase: 'Donde te curan' },
-      { nombre: 'edificio_de_seguridad_ips', titulo: 'Policía y bomberos', frase: 'Los que nos cuidan' },
-      { nombre: 'edificio_publico_ips', titulo: 'Edificios públicos', frase: 'Municipios y oficinas del Estado' },
+      { nombre: 'edificio_de_seguridad_ips', titulo: 'Policía y gendarmería', frase: 'Los que nos cuidan' },
+      { nombre: 'edificio_publico_ips', titulo: 'Edificios públicos', frase: 'Aduanas y campamentos de Vialidad' },
       { nombre: 'edif_religiosos', titulo: 'Iglesias y templos', frase: 'Lugares para rezar' },
-      { nombre: 'edif_depor_y_esparcimiento', titulo: 'Clubes y plazas', frase: 'Para jugar y hacer deporte' },
+      { nombre: 'edif_depor_y_esparcimiento', titulo: 'Clubes y estadios', frase: 'Para jugar y hacer deporte' },
       { nombre: 'edif_construcciones_turisticas', titulo: 'Turismo', frase: 'Lugares para visitar' },
       { nombre: 'otras_edificaciones', titulo: 'Casas y galpones', frase: 'Otras construcciones' },
     ],
@@ -139,15 +139,15 @@ export const TEMATICAS: Tematica[] = [
     id: 'energia', titulo: 'Energía', frase: 'Centrales, cables y antenas', color: 'var(--tema-energia)',
     capas: [
       { nombre: 'complejo_de_energia_ene', titulo: 'Centrales de energía', frase: 'Donde se hace la luz' },
-      { nombre: 'lineas_de_conduccion_ene', titulo: 'Cables de alta tensión', frase: 'Llevan la luz lejos' },
+      { nombre: 'lineas_de_conduccion_ene', titulo: 'Gasoductos y oleoductos', frase: 'Llevan gas y petróleo lejos' },
       { nombre: 'obra_de_comunicacion', titulo: 'Antenas', frase: 'Para el teléfono, la radio y la tele' },
     ],
   },
   {
     id: 'trabajo', titulo: 'Producción', frase: 'Campos, fábricas y comercios', color: 'var(--tema-trabajo)',
     capas: [
-      { nombre: 'actividades_agropecuarias', titulo: 'Campo', frase: 'Estancias, tambos y granjas' },
-      { nombre: 'actividades_economicas', titulo: 'Fábricas y comercios', frase: 'Donde trabaja la gente' },
+      { nombre: 'actividades_agropecuarias', titulo: 'Campo', frase: 'Viveros, criaderos y granjas' },
+      { nombre: 'actividades_economicas', titulo: 'Fábricas, minas y pozos', frase: 'Donde trabaja la gente' },
     ],
   },
 ];

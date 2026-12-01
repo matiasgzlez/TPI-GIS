@@ -11,6 +11,9 @@ export const REFERENCIA_RN11 = { km: '172,4', hasta10: ['22', '363.320'], de10a2
 export const BASE_RENDIMIENTO = { fcp: 180, lcp: 1052, jsMover: 23, jsKB: 320 };
 // Resistencia: punto fijo para consultas, mediciones y altas.
 const RESISTENCIA = [-58.986, -27.452];
+// Un punto de la traza de la RN11 junto a Resistencia (a 3,2 km del centro): las obras tienen que estar
+// a menos de 2 km de la ruta, así que el alta se prueba ahí.
+const RN11_RESISTENCIA = [-59.0103, -27.4330];
 
 // "Capas" (modo simple, escritorio) se abre con el cursor encima, como el menú de antiwebslop.com.
 // "Ajustes" (escritorio del simple): mientras hay resultados o una obra, su lugar lo ocupa el notch de
@@ -245,7 +248,8 @@ export function consignas(combo, entorno) {
     if (entorno.conAlta) {
       const marca = `verificar ${informe.combo} ${Date.now()}`;
       await p.keyboard.press('Escape'); await p.keyboard.press('6');
-      await p.mouse.click(x + 40, y + 40);
+      const [ox, oy] = await pixel(p, ...RN11_RESISTENCIA);
+      await p.mouse.click(ox, oy);
       await p.locator('form textarea').first().waitFor({ timeout: 8000 });
       await p.locator('form textarea').first().fill(marca);
       await p.getByRole('button', { name: /Guardar/ }).click();
@@ -837,7 +841,7 @@ export function tabla(combo, entorno) {
       const marca = `verificar-tabla ${informe.combo} ${Date.now()}`;
       const ins = await p.evaluate(async marca => {
         const xml = '<wfs:Transaction service="WFS" version="1.1.0" xmlns:wfs="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:tpi="https://github.com/matiasgzlez/TPI-GIS">'
-          + `<wfs:Insert><tpi:obras_rn11><tpi:tipo_obra>bacheo</tpi:tipo_obra><tpi:prioridad>baja</tpi:prioridad><tpi:estado>relevado</tpi:estado><tpi:descripcion>${marca}</tpi:descripcion><tpi:geom><gml:Point srsName="EPSG:4326"><gml:pos>-27.2 -59.4</gml:pos></gml:Point></tpi:geom></tpi:obras_rn11></wfs:Insert></wfs:Transaction>`;
+          + `<wfs:Insert><tpi:obras_rn11><tpi:tipo_obra>bacheo</tpi:tipo_obra><tpi:prioridad>baja</tpi:prioridad><tpi:estado>relevado</tpi:estado><tpi:descripcion>${marca}</tpi:descripcion><tpi:geom><gml:Point srsName="EPSG:4326"><gml:pos>-59.0103 -27.4330</gml:pos></gml:Point></tpi:geom></tpi:obras_rn11></wfs:Insert></wfs:Transaction>`;
         const r = await fetch('/wfst', { method: 'POST', headers: { 'Content-Type': 'text/xml' }, body: xml });
         return (await r.text()).match(/totalInserted>(\d+)/)?.[1];
       }, marca);

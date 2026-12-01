@@ -209,11 +209,11 @@ const REGLAS: Record<string, Regla[]> = {
   veg_cultivos: [{ titulo: 'Cultivos', simbolo: relleno('#e2b84f', 0.6) }],
   // Con el estilo por defecto (línea azul) las vías, los caminos chicos y los cables se confundían con ríos
   // en el lado "Humano" del comparador (T6), y la leyenda decía "Blue Line". Convención de atlas: tren en
-  // gris oscuro a trazos, caminos secundarios en marrón claro fino, alta tensión en violeta punto y raya.
+  // gris oscuro a trazos, caminos secundarios en marrón claro fino, gasoductos y oleoductos en violeta punto y raya.
   red_ferroviaria: [{ titulo: 'Vía férrea', simbolo: linea('#4a4f57', 1.3, '6 3') }],
   // Son 22 000 tramos: de lejos eran una maraña; desde 1:1.500.000, como los caminos de tierra.
   vias_secundarias: [{ titulo: 'Vía secundaria', hasta: 1_500_000, simbolo: linea('#a88c76', 0.7) }],
-  lineas_de_conduccion_ene: [{ titulo: 'Línea de alta tensión', simbolo: linea('#8a63c2', 1.1, '8 3 2 3') }],
+  lineas_de_conduccion_ene: [{ titulo: 'Gasoducto u oleoducto', simbolo: linea('#8a63c2', 1.1, '8 3 2 3') }],
   // 21 establecimientos (criaderos, tambos, estancias): en el juego "Campos sembrados" del comparador su
   // leyenda decía "Red Square point".
   actividades_agropecuarias: [{ titulo: 'Establecimiento agropecuario', simbolo: punto('#8a6a1f', 11, 'triangle') }],
@@ -306,9 +306,9 @@ const TITULOS_SIMPLES: Record<string, string> = {
   'Ciudad de 20.000 a 100.000 hab.': 'Ciudad mediana', 'Ciudad de 100.000 hab. o más': 'Ciudad grande', 'Capital nacional o provincial': 'Capital',
   'Camino de tierra': 'Camino de tierra', 'Camino consolidado': 'Camino de ripio', 'Camino pavimentado vecinal': 'Calle o camino de asfalto',
   'Camino pavimentado provincial': 'Ruta provincial', 'Camino pavimentado nacional': 'Ruta nacional', Autopista: 'Autopista',
-  'Establecimiento educativo': 'Escuela', 'Establecimiento de salud': 'Hospital', Seguridad: 'Policía o bomberos', Edificación: 'Casa o galpón',
+  'Establecimiento educativo': 'Escuela', 'Establecimiento de salud': 'Hospital', Seguridad: 'Policía o gendarmería', Edificación: 'Casa o galpón',
   'Marca o señal': 'Mojón', 'Punto del terreno': 'Punto medido', 'Vegetación hidrófila': 'Plantas de agua', 'Infraestructura hídrica': 'Obra de agua',
-  'Vía férrea': 'Vías del tren', 'Vía secundaria': 'Camino chico', 'Línea de alta tensión': 'Cable de alta tensión', 'Ejido urbano': 'Zona urbana', 'Establecimiento agropecuario': 'Campo, tambo o criadero', 'Vegetación arbórea': 'Bosque', 'Vegetación arbustiva': 'Arbustos', Cultivos: 'Campo sembrado', 'Suelo desnudo': 'Tierra sin plantas', 'Provincia del Chaco': 'El Chaco', 'Otras provincias': 'Otras provincias',
+  'Vía férrea': 'Vías del tren', 'Vía secundaria': 'Camino chico', 'Gasoducto u oleoducto': 'Caño de gas o petróleo', 'Ejido urbano': 'Zona urbana', 'Establecimiento agropecuario': 'Campo, tambo o criadero', 'Vegetación arbórea': 'Bosque', 'Vegetación arbustiva': 'Arbustos', Cultivos: 'Campo sembrado', 'Suelo desnudo': 'Tierra sin plantas', 'Provincia del Chaco': 'El Chaco', 'Otras provincias': 'Otras provincias',
 };
 // Las obras usan el estilo publicado en GeoServer (geoserver/estilos/obras_rn11.sld): para la leyenda
 // simple se repiten sus reglas, con la urgencia en vez de "prioridad".

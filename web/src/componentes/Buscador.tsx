@@ -4,9 +4,9 @@ import { ArrowElbowDownLeft, Binoculars, MagnifyingGlass, X, ClockCounterClockwi
 import GeoJSON from 'ol/format/GeoJSON';
 import { buffer } from 'ol/extent';
 import { URL_WFS, WORKSPACE } from '../config';
-import { borrarHistorial, buscar, DESTACADAS, guardarEnHistorial, leerHistorial, normalizar, paraModoSimple, SECCIONES_SIMPLES, type Sugerencia } from '../comandos';
+import { borrarHistorial, buscar, DESTACADAS, guardarEnHistorial, leerHistorial, normalizar, paraModoSimple, SECCIONES_SIMPLES, sugerenciaDeCapa, type Sugerencia } from '../comandos';
 import { cargarAprendizaje } from '../aprendizaje';
-import { claveDe, describir, interpretar, masConsultadas, sugerir, type Interpretacion } from '../lenguaje';
+import { claveDe, describir, interpretar, masConsultadas, queAprender, sugerir, type Interpretacion } from '../lenguaje';
 import type { Modo } from '../herramientas';
 import EscudoRuta from './EscudoRuta';
 import { useInterfaz, hayDialogoModal, escribiendoEn } from '../interfaz';
@@ -97,7 +97,8 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
     const espera = setTimeout(async () => {
       setBuscandoLugares(true);
       // Los más poblados primero: "Resistencia" de Chaco antes que el paraje homónimo de Salta.
-      const filtro = `nombre ILIKE '%${consulta.replaceAll("'", "''")}%'`;
+      // Sin distinguir tildes: "villa ángela" encuentra "Villa Angela" y "saenz pena", "Sáenz Peña".
+      const filtro = `nombre ILIKE '%${normalizar(consulta).replaceAll("'", "''").replace(/[aeioun]/g, '_')}%'`;
       const url = `${URL_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:localidades`
         + `&outputFormat=application/json&srsName=EPSG:3857&count=6&sortBy=canthab+D`
         + `&propertyName=geom,nombre,provincia,departamen,canthab&CQL_FILTER=${encodeURIComponent(filtro)}`;
@@ -144,7 +145,12 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
         { titulo: 'Sugerencias', items: destacadas },
       ].filter(s => s.items.length);
     }
-    const { acciones, capas } = buscar(texto);
+    const { acciones, capas: halladas } = buscar(texto);
+    // La capa que entiende la pregunta va primero en Capas ("usinas" → Complejos de energía, "bacheo" →
+    // Obras), aunque la palabra no esté en su nombre.
+    const deLaPregunta = interpretar(texto).parcial.capa;
+    const primera = deLaPregunta ? sugerenciaDeCapa(deLaPregunta) : undefined;
+    const capas = primera ? [primera, ...halladas.filter(c => c.id !== primera.id)].slice(0, 5) : halladas;
     // Preguntas: si se entiende, primero cómo se entendió; si no, "¿Quisiste decir?" (y se aprende
     // de la elegida). Mientras se escribe, frases del árbol que completan lo escrito.
     const palabras = normalizar(texto).split(' ').filter(Boolean).length;
@@ -153,7 +159,7 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
     const parecidas = palabras >= 2
       ? sugerir(texto, 4).filter(i => !entendida || claveDe(i) !== claveDe(entendida)).slice(0, entendida ? 2 : 4)
       : [];
-    const aprender = !entendida && analisis ? { frase: normalizar(texto), desconocidas: analisis.desconocidas } : undefined;
+    const aprender = (i: Interpretacion) => (!entendida && analisis ? queAprender(analisis, texto, i) : undefined);
     // "ruta 16": van primero los tableros de esa ruta y no se ofrece el de la RN11 (el intérprete
     // solo conoce la RN11 y lo proponía por parecido).
     const otraRuta = acciones.some(a => a.id.startsWith('ruta:') && !a.id.startsWith('ruta:11|'));
@@ -161,13 +167,18 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
     const sinTablero = (i: Interpretacion) => !otraRuta || (i.intencion !== 'tablero' && i.lugar.tipo !== 'rn11');
     const preguntas = [
       { titulo: 'Tu pregunta', items: entendida && sinTablero(entendida) ? [pregunta(entendida)] : [] },
-      { titulo: entendida ? 'Otras preguntas' : palabras >= 3 ? '¿Quisiste decir…?' : 'Preguntas', items: parecidas.filter(sinTablero).map(i => pregunta(i, aprender)) },
+      { titulo: entendida ? 'Otras preguntas' : palabras >= 3 ? '¿Quisiste decir…?' : 'Preguntas', items: parecidas.filter(sinTablero).map(i => pregunta(i, aprender(i))) },
     ];
     const seccionAcciones = { titulo: otraRuta ? 'Rutas nacionales' : 'Acciones', items: acciones };
+    // Si la pregunta no se entendió y lo escrito es un lugar ("pozo del toro", "9 de julio"), el lugar va
+    // primero: Enter lo elige a él y no a una adivinanza.
+    const seccionLugares = { titulo: 'Lugares', items: lugares };
+    const lugarPrimero = !entendida && palabras >= 2 && lugares.length > 0;
     return [
+      ...(lugarPrimero ? [seccionLugares] : []),
       ...(otraRuta ? [seccionAcciones, ...preguntas] : [...preguntas, seccionAcciones]),
       { titulo: 'Capas', items: capas },
-      { titulo: 'Lugares', items: lugares },
+      ...(lugarPrimero ? [] : [seccionLugares]),
     ].filter(s => s.items.length);
   }, [texto, lugares, historial, aprendido, enVista]);
 
@@ -187,7 +198,11 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
     return [...tomar('Sugerencias', 4, { titulo: 'Para empezar', atajos: true }), ...tomar('Recientes', 3), ...tomar('En esta vista', 2)];
   }, [seccionesBase, simple, negro, texto]);
   const plano = secciones.flatMap(s => s.items);
-  useEffect(() => setActivo(0), [texto]);
+  const movido = useRef(false);
+  useEffect(() => {
+    setActivo(0);
+    movido.current = false;
+  }, [texto]);
 
   function elegir(sugerencia: Sugerencia) {
     if (sugerencia.tipo !== 'pregunta' || sugerencia.interpretacion) guardarEnHistorial(sugerencia);
@@ -202,13 +217,17 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setAbierto(true);
+      movido.current = true;
       setActivo(i => (plano.length ? (i + 1) % plano.length : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      movido.current = true;
       setActivo(i => (plano.length ? (i - 1 + plano.length) % plano.length : 0));
     } else if (e.key === 'Enter' && plano[activo]) {
       e.preventDefault();
-      elegir(plano[activo]);
+      // Enter sin haber elegido con las flechas no enseña nada: una adivinanza de "¿Quisiste decir?" se
+      // aprende solo si alguien la eligió a propósito.
+      elegir(movido.current ? plano[activo] : { ...plano[activo], aprender: undefined });
     } else if (e.key === 'Escape') {
       // Escape descarta lo escrito: si no, la próxima búsqueda se pegaba a la anterior.
       setTexto('');
@@ -217,7 +236,14 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
     }
   }
 
-  const sinResultados = abierto && texto.trim().length >= 2 && !plano.length && !buscandoLugares;
+  // Una pregunta con palabras que no son ninguna capa ("cerros en Córdoba"): se avisa que no se encontró,
+  // aunque abajo aparezcan lugares con ese nombre.
+  const analisisTexto = normalizar(texto).split(' ').filter(Boolean).length >= 2 ? interpretar(texto) : undefined;
+  // Solo si es una pregunta con lugar: "presidencia roque" a secas es un nombre y se resuelve en Lugares.
+  // Tampoco si hay algo para elegir que no sea un lugar: una pregunta parecida ("escuels" → Educación) o una acción ("medir").
+  const hayOpciones = seccionesBase.some(sec => sec.titulo !== 'Lugares' && sec.titulo !== 'Capas' && sec.items.length);
+  const noEntendidas = analisisTexto?.noExiste ? [analisisTexto.noExiste] : analisisTexto?.parcial.lugar && !analisisTexto.interpretacion && !analisisTexto.parcial.capa && !hayOpciones ? analisisTexto.desconocidas : [];
+  const sinResultados = abierto && texto.trim().length >= 2 && ((!plano.length && !buscandoLugares) || noEntendidas.length > 0);
   let indice = -1;
 
   return (
@@ -271,7 +297,7 @@ export default function Buscador({ capaPrendida, enVista, onElegir, negro }: Pro
         <div id={idLista} role="listbox" aria-label="Sugerencias" className={`despliega panel desplazable absolute inset-x-0 overflow-y-auto shadow-[var(--sombra-alta)] ${negro ? 'buscador-lista top-[74px] max-h-[min(600px,calc(100cqh-130px))] p-2.5 text-[var(--tinta)]' : 'top-[68px] max-h-[min(560px,calc(100cqh-120px))] p-2'}`}>
           {sinResultados && (
             <p className="px-4 py-6 text-[15px] leading-relaxed text-[var(--tinta-2)]">
-              No encontramos “{texto.trim()}”. Probá con una localidad (Resistencia), una capa (ríos, puentes) o una herramienta (medir).
+              No encontramos “{noEntendidas.length ? noEntendidas.join(' ') : texto.trim()}”. Probá con una localidad (Resistencia), una capa (ríos, puentes) o una herramienta (medir).
             </p>
           )}
           {secciones.map(seccion => (

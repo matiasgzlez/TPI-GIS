@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El TPI explicado fácil</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 17mm 16mm; }
+  :root { --tinta: #16181d; --gris: #5b616e; --suave: #f4f2ed; --linea: #e0dcd3; --naranja: #d9480f; --azul: #2563a8; --violeta: #6d28d9; --verde: #15803d; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--tinta); font-size: 12.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 34pt; letter-spacing: -0.025em; line-height: 1.05; margin: 0 0 5mm; }
+  h2 { font-size: 21pt; letter-spacing: -0.015em; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 3px solid var(--naranja); }
+  h3 { font-size: 14.5pt; margin: 5mm 0 2mm; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.6mm; }
+  b { font-weight: 800; }
+  .salto { break-before: page; }
+  figure { margin: 3mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--linea); border-radius: 8px; display: block; }
+  figure.media img { width: 78%; margin: 0 auto; }
+  figure.chica img { width: 60%; margin: 0 auto; }
+  figure.chica figcaption { text-align: center; }
+  figcaption { font-size: 10pt; color: var(--gris); margin-top: 1.5mm; }
+  code { font-family: "SF Mono", Menlo, monospace; font-size: 10.5pt; background: var(--suave); padding: 0.3mm 1.4mm; border-radius: 4px; }
+  .caja { border-radius: 10px; padding: 4mm 5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .idea { background: #eef5fd; border-left: 6px solid var(--azul); }
+  .f12 { background: #f3effd; border-left: 6px solid var(--violeta); }
+  .profe { background: #fff4e6; border-left: 6px solid var(--naranja); }
+  .caja .t { display: block; font-weight: 800; font-size: 10pt; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 1mm; }
+  .idea .t { color: var(--azul); } .f12 .t { color: var(--violeta); } .profe .t { color: var(--naranja); }
+  .pasos { counter-reset: p; list-style: none; padding: 0; }
+  .pasos > li { counter-increment: p; position: relative; padding-left: 11mm; margin-bottom: 3mm; }
+  .pasos > li::before { content: counter(p); position: absolute; left: 0; top: -0.3mm; width: 7.5mm; height: 7.5mm; border-radius: 50%; background: var(--naranja); color: #fff; font-weight: 800; font-size: 11pt; display: grid; place-items: center; }
+  .etq { display: inline-block; font-weight: 800; font-size: 9.5pt; color: #fff; border-radius: 99px; padding: 0.2mm 2.4mm; vertical-align: 1px; }
+  .wms { background: var(--azul); } .wfs { background: var(--violeta); } .wfst { background: var(--naranja); } .nada { background: #7b818c; }
+  .funcion { border: 1.5px solid var(--linea); border-radius: 12px; padding: 4mm 5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .funcion h3 { margin: 0 0 1.5mm; }
+  .funcion .pide { background: var(--suave); border-radius: 8px; padding: 2.2mm 3.5mm; margin: 2mm 0; }
+  .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .numeros div { background: var(--tinta); color: #fff; border-radius: 10px; padding: 3.5mm; }
+  .numeros b { display: block; font-size: 19pt; letter-spacing: -0.02em; line-height: 1.1; }
+  .numeros span { font-size: 9.5pt; color: #cfcac1; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 10.5pt; line-height: 1.38; }
+  th, td { border-bottom: 1px solid var(--linea); padding: 1.4mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: var(--suave); }
+  tr { break-inside: avoid; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .pie { font-size: 10pt; color: var(--gris); }
+  .prueba { border: 1.5px solid var(--linea); border-radius: 12px; padding: 2.2mm 4.5mm; margin: 0 0 2.2mm; break-inside: avoid; }
+  .prueba h3 { margin: 0 0 1.5mm; font-size: 13pt; }
+  .prueba .n { display: inline-grid; place-items: center; width: 7mm; height: 7mm; border-radius: 50%; background: var(--violeta); color: #fff; font-size: 10.5pt; margin-right: 2mm; vertical-align: 1px; }
+  .prueba dl { display: grid; grid-template-columns: 26mm 1fr; gap: 0.6mm 3mm; margin: 0; font-size: 11pt; }
+  .prueba dt { font-weight: 800; color: var(--gris); }
+  .prueba dd { margin: 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. PORTADA + LA IDEA ============ -->
+<section>
+  <p style="color:var(--naranja);font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:10.5pt;margin:0 0 4mm">TPI · Sistemas de Información Geográfica</p>
+  <h1>El TPI explicado fácil</h1>
+  <p style="font-size:14pt;color:var(--gris)">Qué pasa por dentro cuando abrís el visor, cuando tocás un botón y cómo verlo con tus propios ojos. En pocas páginas y sin palabras raras (y cuando aparece una, se explica).</p>
+
+  <h2 style="margin-top:8mm">La idea: es como un restaurante</h2>
+  <svg viewBox="0 0 760 250" aria-label="El TPI como un restaurante">
+    <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+    <rect x="10" y="40" width="170" height="150" rx="16" fill="#e7f0fb" stroke="#2563a8" stroke-width="2"/>
+    <text x="95" y="80" text-anchor="middle" font-size="40">🗄️</text>
+    <text x="95" y="120" text-anchor="middle" font-size="19" font-weight="800">PostGIS</text>
+    <text x="95" y="144" text-anchor="middle" font-size="14">la despensa:</text>
+    <text x="95" y="163" text-anchor="middle" font-size="14">todo guardado</text>
+    <rect x="225" y="40" width="170" height="150" rx="16" fill="#f1eafd" stroke="#6d28d9" stroke-width="2"/>
+    <text x="310" y="80" text-anchor="middle" font-size="40">👨‍🍳</text>
+    <text x="310" y="120" text-anchor="middle" font-size="19" font-weight="800">GeoServer</text>
+    <text x="310" y="144" text-anchor="middle" font-size="14">la cocina: recibe pedidos</text>
+    <text x="310" y="163" text-anchor="middle" font-size="14">y prepara lo que le piden</text>
+    <rect x="440" y="40" width="130" height="150" rx="16" fill="#fff0e6" stroke="#d9480f" stroke-width="2"/>
+    <text x="505" y="80" text-anchor="middle" font-size="40">🤵</text>
+    <text x="505" y="120" text-anchor="middle" font-size="19" font-weight="800">nginx</text>
+    <text x="505" y="144" text-anchor="middle" font-size="14">el mozo: lleva</text>
+    <text x="505" y="163" text-anchor="middle" font-size="14">y trae pedidos</text>
+    <rect x="615" y="40" width="135" height="150" rx="16" fill="#fff7d6" stroke="#b7791f" stroke-width="2"/>
+    <text x="682" y="80" text-anchor="middle" font-size="40">🧑‍💻</text>
+    <text x="682" y="120" text-anchor="middle" font-size="19" font-weight="800">Visor</text>
+    <text x="682" y="144" text-anchor="middle" font-size="14">vos en la mesa,</text>
+    <text x="682" y="163" text-anchor="middle" font-size="14">pidiendo</text>
+    <line x1="613" y1="100" x2="574" y2="100" stroke="#16181d" stroke-width="2" marker-end="url(#f)"/>
+    <line x1="438" y1="100" x2="399" y2="100" stroke="#16181d" stroke-width="2" marker-end="url(#f)"/>
+    <line x1="223" y1="100" x2="184" y2="100" stroke="#16181d" stroke-width="2" marker-end="url(#f)"/>
+    <path d="M184 140 L223 140 M399 140 L438 140 M574 140 L613 140" stroke="#15803d" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#f)"/>
+    <text x="380" y="225" text-anchor="middle" font-size="14" fill="#5b616e">← el pedido va hacia la despensa · - - → la respuesta vuelve a la mesa</text>
+  </svg>
+  <ul>
+    <li><b>PostGIS</b> es la base de datos. Ahí guardamos las 47 <b>capas</b> (temas del mapa: rutas, ríos, localidades, puentes…) que nos dio el <b>IGN</b>, el Instituto Geográfico Nacional. Es la despensa: todo ordenado, pero nadie come directo de ahí.</li>
+    <li><b>GeoServer</b> es la cocina. Sabe sacar cosas de la despensa y prepararlas: o una <b>foto del mapa</b>, o la <b>lista de datos</b>. Entiende pedidos en un "idioma" estándar que usan todos los programas de mapas del mundo (se llama <b>OGC</b>).</li>
+    <li><b>nginx</b> es el mozo. Te da la página del visor y lleva tus pedidos a la cocina. <b>Todos</b> los pedidos pasan por él. Además tiene la llave para guardar cosas nuevas (así la contraseña no queda a la vista).</li>
+    <li><b>El visor</b> es la página que abrís en Chrome (la sirve el mozo). Adentro tiene <b>OpenLayers</b>, el programa que dibuja el mapa. No tiene los datos: los <b>pide</b> cada vez que los necesita.</li>
+  </ul>
+  <p>Todo esto corre en la compu con <b>Docker</b>: un programa que levanta las tres piezas del restaurante (despensa, cocina y mozo) con un solo comando (<code>docker compose up -d</code>), igual en Mac y en Windows. El visor no es una pieza aparte: es la página que el mozo le entrega a Chrome.</p>
+  <p class="pie">¿Querés más detalle? Está todo en la guía completa: <code>docs/explicacion/guia-tpi.pdf</code>.</p>
+</section>
+
+<!-- ============ 2. LOS DOS PEDIDOS ============ -->
+<section class="salto">
+  <h2>Los dos pedidos que más vas a escuchar</h2>
+  <p>A GeoServer se le pueden pedir dos cosas distintas. Esto es lo <b>más importante</b> de entender:</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm;break-inside:avoid">
+    <div class="funcion" style="margin:0">
+      <h3><span class="etq wms">WMS</span> "Dame una foto"</h3>
+      <p>Le pedís una <b>imagen ya dibujada</b> de un pedazo del mapa. Te llega un archivo de imagen (PNG). Rápido, pero es solo un dibujo: no sabés qué hay adentro.</p>
+      <figure style="margin:2mm 0 0"><img src="capturas/o01_getmap.png" style="max-height:60mm;object-fit:cover"></figure>
+    </div>
+    <div class="funcion" style="margin:0">
+      <h3><span class="etq wfs">WFS</span> "Dame los datos"</h3>
+      <p>Le pedís las <b>cosas de verdad</b>: cada localidad con su forma, su nombre, sus habitantes… Te llega un texto ordenado con todos los datos (formato JSON). Con eso se puede contar, buscar y ordenar.</p>
+      <figure style="margin:2mm 0 0"><img src="capturas/corta_wfs_datos.png"><figcaption>Lo que llega de Resistencia ("canthab" = cantidad de habitantes).</figcaption></figure>
+    </div>
+  </div>
+  <div class="caja idea" style="margin-top:5mm"><span class="t">Para acordarse</span><b>WMS = foto</b> (la M es de <i>Map</i>, mapa dibujado). <b>WFS = datos</b> (la F es de <i>Feature</i>, cada "cosa" del mapa). Y existe un tercero: <b>WFS-T</b>, que es WFS pero para <b>guardar</b> cosas nuevas (la T es de <i>Transacción</i>).</div>
+</section>
+
+<!-- ============ 3. CUANDO SE PRENDE ============ -->
+<section class="salto">
+  <h2>Qué pasa cuando prendés el visor</h2>
+  <svg viewBox="0 0 760 170" aria-label="Qué pasa al abrir el visor">
+    <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+    <g font-size="14">
+      <rect x="5" y="30" width="160" height="80" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="1.6"/><text x="85" y="62" text-anchor="middle" font-weight="800">1. Chrome</text><text x="85" y="84" text-anchor="middle">pide la página</text>
+      <rect x="200" y="30" width="160" height="80" rx="12" fill="#fff0e6" stroke="#d9480f" stroke-width="1.6"/><text x="280" y="62" text-anchor="middle" font-weight="800">2. nginx</text><text x="280" y="84" text-anchor="middle">le da el visor</text>
+      <rect x="395" y="30" width="160" height="80" rx="12" fill="#f1eafd" stroke="#6d28d9" stroke-width="1.6"/><text x="475" y="62" text-anchor="middle" font-weight="800">3. GeoServer</text><text x="475" y="84" text-anchor="middle">dibuja cuadraditos</text>
+      <rect x="590" y="30" width="165" height="80" rx="12" fill="#e7f0fb" stroke="#2563a8" stroke-width="1.6"/><text x="672" y="62" text-anchor="middle" font-weight="800">4. PostGIS</text><text x="672" y="84" text-anchor="middle">le pasa los datos</text>
+      <line x1="165" y1="70" x2="198" y2="70" stroke="#16181d" stroke-width="2" marker-end="url(#g)"/><line x1="360" y1="70" x2="393" y2="70" stroke="#16181d" stroke-width="2" marker-end="url(#g)"/><line x1="555" y1="70" x2="588" y2="70" stroke="#16181d" stroke-width="2" marker-end="url(#g)"/>
+      <path d="M672 112 Q 400 175 85 114" fill="none" stroke="#15803d" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#g)"/><text x="380" y="160" text-anchor="middle" fill="#15803d" font-weight="700">5. las fotos vuelven y se arma el mapa</text>
+    </g>
+  </svg>
+  <ol class="pasos">
+    <li>Escribís <code>127.0.0.1:8081</code> en Chrome. <code>127.0.0.1</code> quiere decir "esta misma compu" y <code>8081</code> es la puerta donde atiende el mozo. Chrome le pide la página a <b>nginx</b> (el mozo).</li>
+    <li>nginx le manda el <b>visor</b>: el programa hecho con React (los botones y paneles) y OpenLayers (el mapa). Desde ahí, el visor trabaja solo en tu Chrome.</li>
+    <li>El visor divide la pantalla en <b>cuadraditos</b> (se llaman <i>teselas</i>) y por cada uno le pide una <b>foto</b> al mozo, que se la pasa a la cocina (GeoServer): un pedido <span class="etq wms">WMS</span> que se llama <b>GetMap</b>. Cada pedido lleva adentro qué capas están prendidas y cómo pintarlas (un "estilo").</li>
+    <li>GeoServer le pregunta a <b>PostGIS</b> qué rutas, ríos y localidades caen en ese cuadradito. PostGIS lo encuentra rapidísimo porque tiene un <b>índice espacial</b> (como el índice de un libro, pero por lugar).</li>
+    <li>GeoServer pinta cada cuadradito y el mozo se lo trae. El visor los pone uno al lado del otro y <b>aparece el mapa</b>. Cuando lo movés o hacés zoom, pide solo los cuadraditos nuevos.</li>
+  </ol>
+  <div class="caja idea"><span class="t">Prender y apagar capas</span>Cuando prendés o apagás una capa, el visor no baja nada nuevo de la base: cambia la lista de capas en el pedido de fotos y GeoServer vuelve a pintar los cuadraditos con lo que pediste.</div>
+</section>
+
+<!-- ============ 4. CUANDO USÁS UNA FUNCIÓN ============ -->
+<section class="salto">
+  <h2>Qué pasa cuando usás cada función</h2>
+  <p>Cada botón hace un pedido distinto (y el <b>buscador</b> de arriba traduce lo que escribís a uno de estos pedidos). Todos pasan por el mozo (nginx) hasta la cocina (GeoServer); acá decimos "a GeoServer" para abreviar.</p>
+
+  <div class="funcion">
+    <h3>👆 Tocar un punto del mapa ("¿Qué hay acá?" / Identificar)</h3>
+    <div class="pide"><span class="etq wms">WMS</span> <b>GetFeatureInfo</b>: "en la foto que me diste, ¿qué hay en este puntito?"</div>
+    <p>GeoServer mira qué cosas están dibujadas justo ahí y devuelve sus datos (nombre, tipo, habitantes…). Podés elegir mirar <b>todas las capas</b> o <b>una sola</b>. El clic derecho hace lo mismo.</p>
+  </div>
+
+  <div class="funcion">
+    <h3>🔲 Dibujar un rectángulo (Zona / Selección BBOX)</h3>
+    <div class="pide"><span class="etq wfs">WFS</span> <b>GetFeature</b> con un <b>BBOX</b>: "dame todas las cosas que caen adentro de este rectángulo"</div>
+    <p>Se hace un pedido por cada capa prendida que se ve con ese zoom. Como puede haber <b>miles</b>, el panel de resultados muestra 50 por capa y el total real. El botón <b>"Ver las 407…"</b> (el número cambia según la zona) abre el <b>explorador</b>, una lista grande que le va pidiendo a GeoServer <b>de a 50 por página</b>: por eso anda igual con 50 cosas que con 40.000.</p>
+  </div>
+
+  <div class="funcion">
+    <h3>📖 Leyenda</h3>
+    <div class="pide"><span class="etq wms">WMS</span> <b>GetLegendGraphic</b>: "dame el dibujito de las referencias de esta capa"</div>
+    <p>La leyenda no la dibujamos nosotros: GeoServer la arma con el mismo estilo con el que pinta el mapa, así siempre coinciden.</p>
+  </div>
+
+  <div class="funcion">
+    <h3>📏 Medir una distancia o un área</h3>
+    <div class="pide"><span class="etq nada">NADA</span> No le pregunta nada a nadie.</div>
+    <p>La cuenta la hace el visor en tu Chrome, <b>sobre la forma redonda de la Tierra</b> (medición <i>geodésica</i>). Si midiera sobre el mapa plano, las distancias darían más largas de lo que son.</p>
+  </div>
+
+  <div class="funcion">
+    <h3>📍 Agregar una obra nueva sobre la Ruta 11</h3>
+    <div class="pide"><span class="etq wfst">WFS-T</span> <b>Transaction → Insert</b>: "guardá este punto nuevo con estos datos"</div>
+    <p>Es el único botón que <b>escribe</b> en la despensa. Lo explicamos con calma en la página siguiente.</p>
+  </div>
+  <div class="caja f12"><span class="t">Ver el pedido sin herramientas</span>El visor tiene dos modos (se cambian arriba a la derecha): <b>Simple</b>, con palabras de todos los días, y <b>Pro</b>, con los nombres técnicos. En Pro, cada resultado trae una cajita que dice si fue <b>WMS</b> o <b>WFS</b> y qué operación; con "Ver el pedido" muestra la dirección exacta. En Simple está guardada en "¿Cómo lo sabe el mapa?".</div>
+</section>
+
+<!-- ============ 4b. WFS-T ============ -->
+<section class="salto">
+  <h2>Agregar, cambiar y borrar: WFS-T</h2>
+  <p><b>Ojo con la palabra:</b> no creamos una <b>capa</b> nueva. Creamos un <b>elemento</b> nuevo (un punto con sus datos) dentro de una capa que ya existe y que armamos para eso: <code>obras_rn11</code>, las obras de mantenimiento de la Ruta 11. Es como agregar un renglón a una tabla que ya está.</p>
+  <h3>¿En qué capas se puede escribir?</h3>
+  <table>
+    <tr><th style="width:38%">Capa</th><th>¿Se puede escribir?</th></tr>
+    <tr><td><b>Obras de la RN11</b> (<code>obras_rn11</code>)</td><td><b>Sí</b>: agregar, cambiar y borrar. Es la capa propia del TPI.</td></tr>
+    <tr><td>Lo que aprende el buscador (<code>aprendizaje</code>)</td><td>Sí, pero la escribe el visor solo, sin que hagas nada (anota qué preguntas se hacen).</td></tr>
+    <tr><td>Las <b>47 capas del IGN</b></td><td><b>No.</b> Son de solo lectura: si alguien lo intenta, GeoServer contesta <i>"read-only"</i>. Así nadie puede romper los datos oficiales.</td></tr>
+  </table>
+  <p class="pie">La consigna permite una capa "creada a tal fin" o una del IGN: elegimos la propia para no tocar los datos oficiales.</p>
+  <h3>Cómo se hace</h3>
+  <ol class="pasos">
+    <li><b>Agregar.</b> Simple: <b>Herramientas → Agregar una obra</b>. Pro: <b>Digitalizar</b> (tecla 6). La ruta 11 se pinta resaltada para que sepas dónde tocar.</li>
+    <li>Tocás sobre la ruta. A <b>más de 2 km</b>, el visor avisa "Ese lugar está lejos de la ruta 11" (Pro: "Fuera del área de la RN11") y no sigue. Si alguien manda el pedido a mano, <b>la base lo rechaza igual</b>.</li>
+    <li>Completás qué hay que arreglar, qué tan urgente es y una nota. <b>Guardar</b> → el visor (con OpenLayers) arma el pedido WFS-T <b>Insert</b> y lo manda a <code>/wfst</code>; nginx le pone la llave del editor; GeoServer lo guarda en PostGIS. La base le agrega sola el estado "relevado" y la fecha de hoy.</li>
+    <li><b>Cambiar o borrar</b> (solo en Pro): <b>Tabla de atributos</b> (tecla T) → pestaña <b>Obras de mantenimiento</b> → tocás la fila → cambiás y <b>Guardar cambios</b> (WFS-T <b>Update</b>) o <b>Borrar la obra</b> (WFS-T <b>Delete</b>).</li>
+  </ol>
+  <div class="caja idea"><span class="t">La prueba de que se guardó de verdad</span>Con <b>pgAdmin</b> abierto (ver "Las otras herramientas"), mirá la tabla <code>edicion.obras_rn11</code> antes y después de guardar: aparece el renglón nuevo. Y en F12 se ve el pedido <code>wfst</code> con el punto adentro (prueba 8 del manual, al final).</div>
+</section>
+
+<!-- ============ 5. F12 ============ -->
+<section class="salto">
+  <h2>Verlo con tus propios ojos: F12</h2>
+  <p>Chrome tiene una herramienta escondida que muestra <b>cada pedido</b> que hace una página. Es la mejor forma de mostrarle al profe que el visor usa WMS y WFS de verdad.</p>
+  <ol class="pasos">
+    <li>Con el visor abierto, apretá <b>F12</b> (en Mac: <b>⌥ ⌘ I</b>) y <b>recargá la página</b> (F5, en Mac ⌘ R): así ves todos los pedidos del arranque. Desde ahí, Network anota todo lo que hagas.</li>
+    <li>Andá a la pestaña <b>Network</b> (Red). Si hay demasiadas líneas, escribí <code>wms</code> u <code>ows</code> en la caja <b>Filter</b>.</li>
+    <li><b>Arrastrá bastante el mapa o hacé zoom</b>: aparecen muchas líneas que dicen <code>wms</code>. Cada una es un cuadradito: una foto <span class="etq wms">WMS</span> GetMap.</li>
+    <li><b>Dibujá un rectángulo</b>: aparecen líneas <code>ows</code> ("OGC Web Services": la puerta general de GeoServer, por donde entran los pedidos WFS). Son los pedidos de datos <span class="etq wfs">WFS</span> GetFeature, uno por capa.</li>
+    <li>Hacé clic en una línea → pestaña <b>Payload</b> ("lo que se mandó"): ves qué se pidió (qué capa, qué rectángulo). Pestaña <b>Response</b> ("la respuesta"): ves lo que contestó GeoServer.</li>
+  </ol>
+  <figure style="margin-top:2mm"><img src="capturas/corta_f12_network.png"><figcaption>Las dos filas <code>ows</code> son pedidos de datos WFS GetFeature: la de arriba es la del rectángulo (sus detalles están en Payload); la de abajo es otra consulta de datos del visor (las cercanías), con todo escrito en la dirección. "200" en Status quiere decir que salió bien.</figcaption></figure>
+  <table>
+    <tr><th style="width:38%">Si en Network ves…</th><th>…es que el visor pidió</th></tr>
+    <tr><td><code>wms</code> (una imagen)</td><td>una foto de un cuadradito del mapa (WMS GetMap)</td></tr>
+    <tr><td><code>wms</code> con <code>GetFeatureInfo</code></td><td>"¿qué hay en este punto?" (tocaste el mapa, o dejaste el mouse quieto: el cartelito con el nombre)</td></tr>
+    <tr><td><code>wms</code> con <code>GetLegendGraphic</code></td><td>el dibujito de la leyenda</td></tr>
+    <tr><td><code>ows</code> (datos)</td><td>datos (WFS GetFeature): rectángulo, explorador, buscador</td></tr>
+    <tr><td><code>wfst</code></td><td>guardar, cambiar o borrar (WFS-T). Si es una obra, en Payload se ve el punto escrito como texto</td></tr>
+  </table>
+</section>
+
+<!-- ============ 6. QGIS ============ -->
+<section class="salto">
+  <h2>Las otras herramientas: OpenLayers, pgAdmin y QGIS</h2>
+  <div class="funcion">
+    <h3>🗺️ OpenLayers: las manos del visor</h3>
+    <p>No es un programa aparte: es una <b>librería</b> (un pedazo de código) que viene <b>adentro del visor</b> y corre en tu Chrome. Hace todo lo que tiene que ver con el mapa: pide los cuadraditos WMS y los arma, mueve y acerca, dibuja el rectángulo, mide sobre la Tierra redonda y arma el texto del pedido WFS-T para guardar una obra. Los botones y paneles los hace otra librería, <b>React</b>.</p>
+  </div>
+  <div class="funcion">
+    <h3>🔑 pgAdmin: la ventanilla de la despensa</h3>
+    <p>Programa de escritorio para mirar <b>adentro de PostGIS</b>, sin pasar por la cocina ni por el mozo. Se conecta a <code>127.0.0.1</code>, puerto <code>5432</code>, base <code>tpi</code>, usuario <code>postgres</code> (contraseña en el archivo <code>.env</code>). El visor no lo usa: es para nosotros.</p>
+    <p><b>¿Hay que mostrarlo?</b> No es obligatorio, pero conviene <b>tenerlo abierto</b>: muestra las 47 capas cargadas como tablas (esquema <code>ign</code>, punto A.1), deja correr las consultas de la parte B (carpeta <code>analysis/</code>) y prueba que una obra guardada desde el visor llegó a la base (<code>edicion.obras_rn11</code>).</p>
+  </div>
+  <h3>🌍 QGIS</h3>
+  <p>El programa de escritorio para trabajar con mapas (usamos la versión 3.44 LTR, la más estable). Con nuestro TPI se conecta de <b>dos formas</b>:</p>
+  <ul>
+    <li><b>Directo a la despensa (PostGIS):</b> Capa → Administrador de fuentes de datos → PostgreSQL → servidor <code>127.0.0.1</code>, puerto <code>5432</code>, base <code>tpi</code>, con el usuario y la contraseña del archivo <code>.env</code> (donde guardamos las contraseñas). Así comprobamos la parte B.</li>
+    <li><b>Pidiéndole a la cocina (GeoServer), igual que el visor:</b> como <span class="etq wms">WMS</span> (llega la foto) o como <span class="etq wfs">WFS</span> (llegan los datos), con la dirección <code>http://127.0.0.1:8080/geoserver/tpi/wms</code> o <code>…/tpi/wfs</code>. Ojo: es la puerta <code>8080</code>, que entra directo a la cocina sin pasar por el mozo (el <code>8081</code>). QGIS primero pide la lista de capas (<b>GetCapabilities</b>, "¿qué tenés?") y después elegís cuál cargar. Es la prueba de que nuestro GeoServer habla el mismo idioma que cualquier programa de mapas.</li>
+  </ul>
+</section>
+
+<!-- ============ 7. PARTE B ============ -->
+<section class="salto">
+  <h2>La parte B: cómo la resolvimos</h2>
+  <p>Estos 4 pasos son <b>el método</b>: los hicimos con consultas SQL en PostGIS. Después repetimos las cuentas en QGIS y en el visor para comprobar. En la página siguiente está cómo mostrarlo en vivo.</p>
+  <p>El Ministerio quiere arreglar la <b>Ruta Nacional 11</b> dentro de Chaco y pregunta tres cosas: <b>¿cuánto mide?</b>, <b>¿cuánta gente vive cerca?</b> y <b>¿cuántos puentes tiene?</b> Lo resolvimos con consultas a PostGIS (carpeta <code>analysis/</code>) y lo comprobamos en QGIS y en el visor: PostGIS, QGIS y el visor dan los mismos números.</p>
+  <div class="numeros">
+    <div><b>172,4 km</b><span>de ruta en Chaco (172,37 redondeado)</span></div>
+    <div><b>363.320</b><span>personas a 10 km o menos (22 localidades)</span></div>
+    <div><b>26.080</b><span>personas entre 10 y 20 km (15 localidades)</span></div>
+    <div><b>17</b><span>puentes sobre la ruta</span></div>
+  </div>
+  <ol class="pasos">
+    <li><b>Encontrar la ruta.</b> En la capa de rutas buscamos la número 11 <b>que sea nacional</b> (también hay rutas provinciales 11) y la <b>recortamos</b> con el contorno de Chaco (<code>ST_Intersection</code>).</li>
+    <li><b>Medirla.</b> Sumamos el largo de todos sus tramos sobre la forma real de la Tierra (<code>ST_Length</code> sobre <i>geography</i>): <b>172,37 km</b>. Para estar seguros la medimos también sobre el mapa plano oficial de Argentina (POSGAR 2007, hecho para que en esta zona los metros sean reales): dio 172,39. Coinciden.</li>
+    <li><b>Contar la gente.</b> Dibujamos dos "franjas" alrededor de la ruta: hasta 10 km, y de 10 a 20 km. Para contar medimos la distancia de cada localidad a la ruta (<code>ST_DWithin</code> y <code>ST_Distance</code>); <code>ST_Buffer</code> solo dibuja las franjas para verlas. Cada localidad cuenta <b>una sola vez</b>, en la franja más cercana (eso significa "excluyentes"). Sumamos sus habitantes. Algunas localidades no tienen el dato en el IGN: las contamos, pero suman 0 y lo aclaramos.</li>
+    <li><b>Contar los puentes.</b> Los puentes son puntos y la ruta es una línea, dibujados por separado: casi nunca caen exactamente encima. Contamos los que están a <b>menos de 100 metros</b> de la ruta (<code>ST_DWithin</code>) (un margen chico: en un mapa de esta escala, 100 m es menos de medio milímetro de dibujo) y anotamos qué río o arroyo cruza cada uno (Río Bermejo, Río Negro, Río Salado…; 4 no tienen ningún curso de agua a menos de 300 m y otros 4 cruzan arroyos sin nombre propio).</li>
+  </ol>
+</section>
+
+<!-- ============ 7b. PARTE B EN VIVO ============ -->
+<section class="salto">
+  <h2>La parte B en vivo (sin el botón de la ruta)</h2>
+  <p>Si el profe pide "hacelo ahora", hay tres caminos. <b>Ninguno necesita el botón "Ver la ruta 11"</b>, y los tres dan lo mismo porque usan el mismo criterio: la RN11 <b>nacional</b> recortada a Chaco, distancias sobre la Tierra redonda, franjas excluyentes y 100 m para los puentes.</p>
+  <h3>1. En el visor, escribiendo la pregunta (Simple y Pro)</h3>
+  <p>En el buscador de arriba escribís la pregunta como la dirías y apretás <b>Enter</b>. El visor la traduce a un pedido WFS con filtro espacial:</p>
+  <table>
+    <tr><th style="width:50%">Escribís…</th><th>…y te muestra</th></tr>
+    <tr><td><i>cuántos km mide la ruta 11</i></td><td>B.1: <b>172,4 km</b> (abre el tablero con todo)</td></tr>
+    <tr><td><i>población a menos de 10 km de la ruta 11</i></td><td>B.2: <b>363.320</b> personas en 22 localidades</td></tr>
+    <tr><td><i>población entre 10 y 20 km de la ruta 11</i></td><td>B.2: <b>26.080</b> personas en 15 localidades</td></tr>
+    <tr><td><i>puentes sobre la ruta 11</i></td><td>B.3: <b>17</b> puentes, uno por uno en la lista</td></tr>
+  </table>
+  <h3>2. En pgAdmin, corriendo nuestras consultas</h3>
+  <ol class="pasos">
+    <li>Abrí pgAdmin → servidor <code>127.0.0.1</code> → base <code>tpi</code> → <b>Query Tool</b> (herramienta de consultas).</li>
+    <li>Abrí y ejecutá (F5; en Mac puede ser <b>fn</b>+F5), en orden: <code>analysis/b0_rn11_chaco.sql</code> (arma la ruta recortada), <code>b1_longitud.sql</code> (da 172,37 y 172,39), <code>b2_poblacion.sql</code> y <code>b3_puentes.sql</code>.</li>
+    <li>Ojo: F5 corre el archivo entero pero pgAdmin <b>muestra solo la última consulta</b>. Para ver un resultado del medio, seleccioná esa consulta con el mouse y apretá F5: en b2, la de <code>-- Resumen por franja</code> (22 / 363.320 y 15 / 26.080); en b3, el <code>count(*)</code> da 17.</li>
+  </ol>
+  <h3>3. En QGIS</h3>
+  <p>Proyecto → Abrir → <code>docs/explicacion/qgis/parte_b.qgz</code>: ya tiene la ruta, las franjas, las localidades y los puentes. Con <b>Identificar</b> tocás cualquiera y ves sus datos.</p>
+</section>
+
+<!-- ============ 8. SI EL PROFE PREGUNTA ============ -->
+<section class="salto">
+  <h2>Si el profe pregunta…</h2>
+  <table>
+    <tr><th style="width:40%">Pregunta</th><th>Respuesta corta</th></tr>
+    <tr><td>¿Dónde están los datos?</td><td>En PostGIS, la base de datos. El visor y QGIS no tienen los datos: se los piden a GeoServer (o QGIS va directo a PostGIS).</td></tr>
+    <tr><td>¿Qué diferencia hay entre WMS y WFS?</td><td>WMS te da una <b>foto</b> del mapa. WFS te da los <b>datos</b> (cada cosa con su forma y sus atributos).</td></tr>
+    <tr><td>¿Cómo funciona tocar un punto?</td><td>WMS GetFeatureInfo: le pregunta a GeoServer qué hay en ese píxel de la foto.</td></tr>
+    <tr><td>¿Y el rectángulo?</td><td>WFS GetFeature con un filtro BBOX (el rectángulo). Si hay miles, se ven de a 50 en el explorador.</td></tr>
+    <tr><td>¿De dónde sale la leyenda?</td><td>WMS GetLegendGraphic: la dibuja GeoServer con el mismo estilo del mapa.</td></tr>
+    <tr><td>¿Cómo se guarda una obra?</td><td>WFS-T Insert. nginx agrega la contraseña del editor; las capas del IGN no se pueden tocar.</td></tr>
+    <tr><td>¿Dónde entra OpenLayers?</td><td>Adentro del visor: dibuja el mapa, pide los cuadraditos, mide y arma los pedidos.</td></tr>
+    <tr><td>¿En qué coordenadas están los datos?</td><td>Guardados en grados (EPSG:4326, como los da el IGN). El mapa web se muestra en EPSG:3857. Para medir se usa la Tierra redonda o POSGAR, nunca grados.</td></tr>
+    <tr><td>¿Quién decide los colores?</td><td>Un <b>estilo</b> (archivo <b>SLD</b>) que el visor le manda a GeoServer en cada pedido; QGIS ve los estilos propios de GeoServer. Mapa y leyenda usan el mismo.</td></tr>
+    <tr><td>¿Se puede escribir en cualquier capa?</td><td>No. Solo en la capa de obras (creada para eso); las 47 del IGN son de solo lectura. Y las obras tienen que estar a menos de 2 km de la RN11.</td></tr>
+    <tr><td>¿Para qué está pgAdmin?</td><td>Para mirar la base directo: las tablas, las consultas de la parte B y las obras guardadas.</td></tr>
+  </table>
+
+  <h3>Palabras raras, en una línea</h3>
+  <table>
+    <tr><td style="width:24%"><b>OGC</b></td><td>El grupo que inventó el "idioma" común de los programas de mapas (WMS, WFS…).</td></tr>
+    <tr><td><b>EPSG</b></td><td>El número de cada sistema de coordenadas: 4326 = grados, 3857 = el mapa web.</td></tr>
+    <tr><td><b>BBOX</b></td><td>Un rectángulo, dado por sus esquinas.</td></tr>
+    <tr><td><b>Índice espacial</b></td><td>El "índice del libro" de la base, ordenado por lugar: encuentra rápido lo que cae en una zona.</td></tr>
+  </table>
+</section>
+
+<!-- ============ 9. MANUAL F12 ============ -->
+<section class="salto">
+  <h2>Manual: probá F12 vos mismo</h2>
+  <p>Hacelo en orden, con el TPI prendido (<code>docker compose up -d</code>) y el visor en <code>127.0.0.1:8081</code>. Antes de cada prueba tocá el 🚫 de Network (<b>Clear</b>) para empezar con la lista vacía.</p>
+  <div class="caja f12"><span class="t">Preparar</span>F12 (Mac: ⌥ ⌘ I) → pestaña <b>Network</b> → recargá (F5 / ⌘ R). Para cada línea: <b>Headers</b> = adónde fue · <b>Payload</b> = lo que se mandó · <b>Preview</b> o <b>Response</b> = lo que contestó.</div>
+
+  <div class="prueba"><h3><span class="n">1</span>El arranque</h3><dl>
+    <dt>Hacé</dt><dd>Recargá la página.</dd>
+    <dt>Filtrá</dt><dd><code>GetMap</code></dd>
+    <dt>Vas a ver</dt><dd>Decenas de líneas <code>wms</code>: un cuadradito cada una. Tocá una → <b>Preview</b>: es la foto PNG.</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">2</span>Mover y prender capas</h3><dl>
+    <dt>Hacé</dt><dd>Arrastrá el mapa, acercá con la rueda, apagá y prendé una capa.</dd>
+    <dt>Vas a ver</dt><dd>Líneas <code>wms</code> nuevas: los cuadraditos que faltaban o los que cambiaron. Cuando el mapa se queda quieto salen también unas pocas <code>ows</code> chiquitas: el visor <b>cuenta</b> (sin bajar nada, <code>resultType=hits</code>) qué hay en la vista para sugerirte preguntas en el buscador.</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">3</span>¿Qué hay acá? / Identificar</h3><dl>
+    <dt>Hacé</dt><dd>Elegí la herramienta y tocá un pueblo.</dd>
+    <dt>Filtrá</dt><dd><code>GetFeatureInfo</code></dd>
+    <dt>Vas a ver</dt><dd>Una línea <code>wms</code> con <code>REQUEST=GetFeatureInfo</code>. <b>Response</b>: los datos del pueblo. También salen al dejar el mouse quieto (el cartelito con el nombre); la del clic es la que coincide con el panel.</dd>
+    <dt>Probá</dt><dd>En "Mirar en" / "Consultar" elegí un solo tema: el pedido pregunta solo por esa capa.</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">4</span>Ver una zona / Selección BBOX</h3><dl>
+    <dt>Hacé</dt><dd>Dibujá un rectángulo grande.</dd>
+    <dt>Filtrá</dt><dd><code>ows</code></dd>
+    <dt>Vas a ver</dt><dd>Una línea <code>ows</code> por cada capa prendida. <b>Payload</b>: <code>GetFeature</code>, la capa (<code>typeName</code>) y el rectángulo (<code>BBOX</code>). <b>Response</b>: la lista de cosas.</dd>
+    <dt>Probá</dt><dd>"Ver las N…" y pasá de página: cada página es otro <code>ows</code> que pide de a 50.</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">5</span>Leyenda</h3><dl>
+    <dt>Hacé</dt><dd>Abrí la leyenda (Pro: "Leyenda" en la barra izquierda; Simple: Ajustes → Referencias).</dd>
+    <dt>Filtrá</dt><dd><code>GetLegendGraphic</code></dd>
+    <dt>Vas a ver</dt><dd>Una línea por capa. <b>Preview</b>: el dibujito de las referencias que hizo GeoServer.</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">6</span>Medir</h3><dl>
+    <dt>Hacé</dt><dd>Medí una distancia.</dd>
+    <dt>Vas a ver</dt><dd><b>Nada nuevo</b>. Esa es la prueba: medir no le pide nada a nadie, lo calcula OpenLayers en Chrome.</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">7</span>Preguntarle al buscador</h3><dl>
+    <dt>Hacé</dt><dd>Escribí <i>puentes sobre la ruta 11</i> y Enter.</dd>
+    <dt>Vas a ver</dt><dd>Varios <code>ows</code> (la ruta, la provincia y los puentes) y un <code>wfst</code>: el buscador anota la pregunta en su capa de aprendizaje (un Update, sin punto; la primera vez que se hace esa pregunta, un Insert).</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">8</span>Guardar una obra</h3><dl>
+    <dt>Hacé</dt><dd>Agregá una obra sobre la ruta 11 y guardá.</dd>
+    <dt>Filtrá</dt><dd><code>wfst</code></dd>
+    <dt>Vas a ver</dt><dd><b>Payload</b>: el texto <code>&lt;Insert&gt;</code> con el punto (<code>&lt;Point&gt;</code>, en metros: EPSG:3857) y los datos. <b>Response</b>: <code>totalInserted 1</code> y el número que le puso GeoServer.</dd>
+    <dt>Probá</dt><dd>Tocá lejos de la ruta: aparece el aviso y en Network <b>no sale ningún pedido</b>: el visor lo frenó antes.</dd></dl></div>
+
+  <div class="prueba"><h3><span class="n">9</span>Romperlo a propósito</h3><dl>
+    <dt>Hacé</dt><dd>En la terminal: <code>docker compose stop geoserver</code>. Mové el mapa a una zona que no hayas visto, o hacé zoom (lo ya visto lo guarda el mozo y sigue andando). Después <code>docker compose start geoserver</code>.</dd>
+    <dt>Vas a ver</dt><dd>Las líneas nuevas salen en <b>rojo</b> con <code>504</code> o <code>502</code> (la cocina no contestó). Lo ya dibujado queda; lo nuevo no carga. En Pro, el puntito <b>GEOSERVER</b> de abajo se pone rojo. Al prenderlo, todo vuelve a andar sin recargar.</dd>
+    <dt>Ojo</dt><dd>Si un día el mapa sale en blanco, es esto: <code>docker compose ps</code> muestra qué piezas andan y <code>docker compose up -d</code> las levanta.</dd></dl></div>
+</section>
+</body>
+</html>

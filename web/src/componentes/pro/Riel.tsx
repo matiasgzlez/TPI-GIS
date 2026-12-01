@@ -1,28 +1,45 @@
 import { Fragment } from 'react';
 import {
-  IconBarrierBlock, IconBookmark, IconChartBar, IconCloudDownload, IconCurrentLocation, IconDatabase, IconFileTypePdf,
-  IconLayoutColumns, IconList, IconMap, IconMoon, IconRoad, IconSettings, IconShape, IconStack2, IconSun, IconTable,
+  IconBarrierBlock, IconCrosshair, IconDatabase, IconFileTypePdf, IconHandStop,
+  IconLayoutColumns, IconList, IconMap, IconMapPinPlus, IconMarquee2, IconMoon, IconPolygon, IconRoad, IconRuler2,
+  IconSettings, IconStack2, IconSun, IconTable,
 } from '@tabler/icons-react';
 import { motion } from 'motion/react';
 import { Sidebar, SidebarBody, SidebarLink } from '@/componentes/ui/sidebar';
 import { cn } from '@/lib/utils';
 import EscudoRuta from '../EscudoRuta';
+import { HERRAMIENTAS, type Modo } from '../../herramientas';
+import { TECNICO } from './Tecnico';
+
+// Las herramientas del mapa, con íconos de la misma familia que el resto del riel.
+const HERRAMIENTAS_RIEL: { modo: Modo; icono: typeof IconStack2 }[] = [
+  { modo: 'navegar', icono: IconHandStop },
+  { modo: 'punto', icono: IconCrosshair },
+  { modo: 'rectangulo', icono: IconMarquee2 },
+  { modo: 'distancia', icono: IconRuler2 },
+  { modo: 'area', icono: IconPolygon },
+  { modo: 'alta', icono: IconMapPinPlus },
+];
 
 // Lo que se abre en el cajón, al lado de la sidebar.
-export type Cajon = 'capas' | 'leyenda' | 'seleccion' | 'estadisticas' | 'obras' | 'servicios' | 'mapas-base' | 'coordenada' | 'vistas' | 'catalogo';
+export type Cajon = 'capas' | 'leyenda' | 'obras' | 'mapas-base';
 
 // El riel del modo profesional, con la sidebar de Aceternity: angosta (60 px, solo íconos) y se abre a 300 px
 // con los nombres al pasar el mouse o al entrar con el teclado; al abrirse corre el cajón, el buscador y lo
-// demás (no se superpone). Arriba el escudo y las capas; después las secciones (Análisis, Datos, Navegación y
-// Base de datos); abajo, el tema y los ajustes.
-export default function Riel({ estilo, abierta, onAbierta, cajon, onCajon, tabla, onTabla, comparar, onComparar, ruta, onRuta, onImprimir, oscuro, onTema, onAjustes }: {
+// demás (no se superpone). Arriba el escudo y las capas; después las secciones (Herramientas, Análisis, Datos
+// y Base de datos); abajo, el tema y los ajustes.
+export default function Riel({ estilo, abierta, onAbierta, modo, onModo, cajon, onCajon, tabla, onTabla, catalogo, onCatalogo, comparar, onComparar, ruta, onRuta, onImprimir, oscuro, onTema, onAjustes }: {
   estilo?: React.CSSProperties;
   abierta: boolean;
   onAbierta: (abierta: boolean) => void;
+  modo: Modo;
+  onModo: (m: Modo) => void;
   cajon: Cajon | null;
   onCajon: (c: Cajon | null) => void;
   tabla: boolean;
   onTabla: () => void;
+  catalogo: boolean;
+  onCatalogo: () => void;
   comparar: boolean;
   onComparar: () => void;
   ruta: boolean;
@@ -38,25 +55,22 @@ export default function Riel({ estilo, abierta, onAbierta, cajon, onCajon, tabla
       { icono: IconStack2, etiqueta: 'Capas', ...alCajon('capas') },
       { icono: IconList, etiqueta: 'Leyenda', ...alCajon('leyenda') },
     ] },
+    { titulo: 'Herramientas', items: HERRAMIENTAS_RIEL.map(h => ({
+      icono: h.icono, etiqueta: TECNICO[h.modo].corto, atajo: HERRAMIENTAS[h.modo].tecla,
+      titulo: TECNICO[h.modo].operacion, activo: modo === h.modo, presionado: modo === h.modo, onPress: () => onModo(h.modo),
+    })) },
     { titulo: 'Análisis', items: [
-      { icono: IconShape, etiqueta: 'Selección espacial', ...alCajon('seleccion') },
-      { icono: IconChartBar, etiqueta: 'Estadísticas', ...alCajon('estadisticas') },
       { icono: IconRoad, etiqueta: 'Tablero RN11', activo: ruta, presionado: ruta, onPress: onRuta },
       { icono: IconLayoutColumns, etiqueta: 'Comparar', atajo: 'C', activo: comparar, presionado: comparar, onPress: onComparar },
     ] },
     { titulo: 'Datos', items: [
       { icono: IconTable, etiqueta: 'Tabla de atributos', atajo: 'T', activo: tabla, presionado: tabla, onPress: onTabla },
       { icono: IconBarrierBlock, etiqueta: 'Obras RN11', ...alCajon('obras') },
-      { icono: IconCloudDownload, etiqueta: 'Servicios y descargas', ...alCajon('servicios') },
       { icono: IconMap, etiqueta: 'Mapas base', ...alCajon('mapas-base') },
       { icono: IconFileTypePdf, etiqueta: 'Exportar a PDF', atajo: 'P', onPress: onImprimir },
     ] },
-    { titulo: 'Navegación', items: [
-      { icono: IconCurrentLocation, etiqueta: 'Ir a coordenada', ...alCajon('coordenada') },
-      { icono: IconBookmark, etiqueta: 'Vistas guardadas', ...alCajon('vistas') },
-    ] },
     { titulo: 'Base de datos', items: [
-      { icono: IconDatabase, etiqueta: 'Tablas de PostGIS', ...alCajon('catalogo') },
+      { icono: IconDatabase, etiqueta: 'Tablas de PostGIS', activo: catalogo, presionado: catalogo, onPress: onCatalogo },
     ] },
   ];
 
@@ -110,6 +124,7 @@ interface ItemProps {
   icono: typeof IconStack2;
   etiqueta: string;
   atajo?: string;
+  titulo?: string;
   activo?: boolean;
   expandido?: boolean;
   presionado?: boolean;
@@ -117,7 +132,7 @@ interface ItemProps {
   onPress: () => void;
 }
 
-function Item({ icono: Icono, etiqueta, atajo, activo, expandido, presionado, controla, onPress }: ItemProps) {
+function Item({ icono: Icono, etiqueta, atajo, titulo, activo, expandido, presionado, controla, onPress }: ItemProps) {
   return (
     <SidebarLink
       link={{
@@ -127,7 +142,7 @@ function Item({ icono: Icono, etiqueta, atajo, activo, expandido, presionado, co
       }}
       role="button"
       aria-label={etiqueta}
-      title={atajo ? `${etiqueta} (${atajo})` : etiqueta}
+      title={`${titulo ?? etiqueta}${atajo ? ` (${atajo})` : ''}`}
       aria-keyshortcuts={atajo}
       aria-expanded={controla ? expandido : undefined}
       aria-controls={controla && expandido ? controla : undefined}

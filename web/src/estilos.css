@@ -12,14 +12,19 @@
 @import "../node_modules/@heroui/styles/dist/components/toggle-button-group.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/list-box-item.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/list-box.css" layer(components);
+@import "../node_modules/@heroui/styles/dist/components/list-box-section.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/switch.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/spinner.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/toast.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/textarea.css" layer(components);
+@import "../node_modules/@heroui/styles/dist/components/input.css" layer(components);
+@import "../node_modules/@heroui/styles/dist/components/search-field.css" layer(components);
+@import "../node_modules/@heroui/styles/dist/components/header.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/surface.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/popover.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/tooltip.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/components/select.css" layer(components);
+@import "../node_modules/@heroui/styles/dist/components/autocomplete.css" layer(components);
 @import "../node_modules/@heroui/styles/dist/themes/default/index.css" layer(theme);
 @import "../node_modules/@heroui/styles/dist/utilities/index.css";
 @import "../node_modules/@heroui/styles/dist/variants/index.css";
@@ -1081,6 +1086,37 @@ html.dark .leyenda-colores { background: var(--superficie-3); }
    negros (gris oscuro con el tema oscuro) y letra clara; la interfaz lleva la clase .dark. El acento sigue siendo
    el naranja de la ruta: tiñe lo elegido (el riel y los chips). Solo en escritorio; el celular no cambia.
    ============================================================================================================ */
+/* Los colores del profesional, con cualquier ancho de ventana (también angosta): al achicarla no cambia de color. */
+.interfaz[data-interfaz="pro"] {
+  /* Los paneles, del mismo negro que el modo simple (#262a30 con el tema oscuro), con su letra clara. */
+  --notch-fondo: #0b0c0e;
+  /* La clase .dark de la interfaz oscurece el papel: el fondo del mapa (y del minimapa mientras carga) sigue al tema real. */
+  --papel: #eceeeb;
+  --superficie: var(--notch-fondo);
+  --superficie-2: color-mix(in srgb, var(--notch-fondo), #fff 8%);
+  --superficie-3: color-mix(in srgb, var(--notch-fondo), #fff 13%);
+  --tinta: #f1f2f0;
+  --tinta-2: #c0c5ca;
+  --tinta-3: #969ca3;
+  --linea: color-mix(in srgb, var(--notch-fondo), #fff 10%);
+  --linea-fuerte: color-mix(in srgb, var(--notch-fondo), #fff 20%);
+  --acento-suave: #3a2219;
+  --acento-tinta: #ff8a5c;
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+  --sombra-alta: 0 2px 4px rgba(0, 0, 0, 0.3), 0 24px 60px -24px rgba(0, 0, 0, 0.6);
+  --surface: var(--superficie);
+  --surface-secondary: var(--superficie-2);
+  --overlay: var(--superficie);
+  --default: var(--superficie-2);
+  --default-foreground: var(--tinta);
+  --field-background: var(--superficie-2);
+  --field-foreground: var(--tinta);
+  --muted: var(--tinta-3);
+  --border: var(--linea);
+  --separator: var(--linea);
+  color: var(--tinta);
+}
+html.dark .interfaz[data-interfaz="pro"] { --notch-fondo: #262a30; --tinta-3: #a9afb6; --papel: #0e1012; }
 @media (min-width: 1024px) {
   .interfaz[data-interfaz="pro"] {
     --ancho-riel: 60px;
@@ -1088,35 +1124,7 @@ html.dark .leyenda-colores { background: var(--superficie-3); }
     --ancho-columna: 400px;
     --alto-estado: 36px;
     --alto-mini: 120px;
-    /* Los paneles, del mismo negro que el modo simple (#262a30 con el tema oscuro), con su letra clara. */
-    --notch-fondo: #0b0c0e;
-    /* La clase .dark de la interfaz oscurece el papel: el fondo del mapa (y del minimapa mientras carga) sigue al tema real. */
-    --papel: #eceeeb;
-    --superficie: var(--notch-fondo);
-    --superficie-2: color-mix(in srgb, var(--notch-fondo), #fff 8%);
-    --superficie-3: color-mix(in srgb, var(--notch-fondo), #fff 13%);
-    --tinta: #f1f2f0;
-    --tinta-2: #c0c5ca;
-    --tinta-3: #969ca3;
-    --linea: color-mix(in srgb, var(--notch-fondo), #fff 10%);
-    --linea-fuerte: color-mix(in srgb, var(--notch-fondo), #fff 20%);
-    --acento-suave: #3a2219;
-    --acento-tinta: #ff8a5c;
-    --sombra: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 30px -12px rgba(0, 0, 0, 0.45);
-    --sombra-alta: 0 2px 4px rgba(0, 0, 0, 0.3), 0 24px 60px -24px rgba(0, 0, 0, 0.6);
-    --surface: var(--superficie);
-    --surface-secondary: var(--superficie-2);
-    --overlay: var(--superficie);
-    --default: var(--superficie-2);
-    --default-foreground: var(--tinta);
-    --field-background: var(--superficie-2);
-    --field-foreground: var(--tinta);
-    --muted: var(--tinta-3);
-    --border: var(--linea);
-    --separator: var(--linea);
-    color: var(--tinta);
   }
-  html.dark .interfaz[data-interfaz="pro"] { --notch-fondo: #262a30; --tinta-3: #a9afb6; --papel: #0e1012; }
   .interfaz[data-interfaz="pro"] .panel { border-radius: 18px; }
 
   /* El riel: pegado al borde, plano, separado del mapa por una línea (no flota). */
@@ -1271,3 +1279,10 @@ html.dark .leyenda-colores { background: var(--superficie-3); }
 
 /* Navegación como QGIS (navegacion.ts): con la barra espaciadora o el botón del medio, la mano que arrastra. */
 .arrastrando-espacio, .arrastrando-espacio * { cursor: grabbing !important; }
+
+/* El riel del profesional en pantallas bajas (notebook de 768 px): un poco más junto, para que entren todas las
+   secciones (con las herramientas) sin desplazarse. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .riel-pro .item-riel-aceternity { padding-top: 5px; padding-bottom: 5px; }
+  .riel-pro .riel-seccion { height: 26px; }
+}
